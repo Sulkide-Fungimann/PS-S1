@@ -69,7 +69,6 @@ public class SuikaManager : MonoBehaviour
         : Mathf.InverseLerp(currentTokenThreshold, nextTokenThreshold, currentScore);
 
     [Header("Game Over conditions")]
-    public GameObject gameOverScreen;
     [Space(25)]
     public bool UseGameTimer;
     [Min(0.01f)] public float GameDuration = 120f;
@@ -117,6 +116,7 @@ public class SuikaManager : MonoBehaviour
     [Header("Gatsha Ball Settings")]
     public GatshaBallEntity BaseEntity;
     [SerializeField] private List<GatshaBallState> ballStates = new List<GatshaBallState>();
+    [SerializeField] private SuikaGameFonction suikaGameFonction;
 
     public int LevelCount
     {
@@ -175,6 +175,24 @@ public class SuikaManager : MonoBehaviour
     private readonly List<GatshaBallEntity> _retiredBalls = new List<GatshaBallEntity>(32);
     private readonly Plane[] _frustumPlanes = new Plane[6];
 
+    private void Awake()
+    {
+        if (_instance != null && _instance != this)
+        {
+            enabled = false;
+            Destroy(gameObject);
+            return;
+        }
+        else
+        {
+            _instance = this;
+            ResetScore();
+            
+            SceneManager.sceneLoaded += OnSceneLoaded;
+        }
+    }
+    
+    
     private void Start()
     {
         _hasStarted = true;
@@ -198,7 +216,6 @@ public class SuikaManager : MonoBehaviour
         gameTime = 0f;
         ResetScore();
         IsDefeated = false;
-        if (gameOverScreen != null) gameOverScreen.SetActive(false);
         ResetPlayerLife();
         ResetGameTimer();
         UpdateNextActionTimer();
@@ -319,9 +336,11 @@ public class SuikaManager : MonoBehaviour
         regenerationCooldownRemaining = 0f;
         regenerationProgress = 0f;
         StopGame();
+
+       // if (!SaveSystem.SaveGameResults(currentScore, token)) Debug.LogError("SuikaManager : les resultats de la partie n'ont pas pu etre sauvegardes.", this);
+       if (!SaveSystem.SaveGameResults(605, 3)) Debug.LogError("SuikaManager : les resultats de la partie n'ont pas pu etre sauvegardes.", this);
         UpdateHeartUI();
-        if (gameOverScreen != null) gameOverScreen.SetActive(true);
-        OnPlayerDeath();
+        TransitionToScore();
     }
 
     private void ResetScore()
@@ -449,8 +468,9 @@ public class SuikaManager : MonoBehaviour
         SetPlayerLife(playerCurrentLife + 1);
     }
 
-    public void OnPlayerDeath()
+    public void TransitionToScore()
     {
+       suikaGameFonction.SwitchSceneTo();
 
     }
     
@@ -715,22 +735,7 @@ public class SuikaManager : MonoBehaviour
     
 
     
-    private void Awake()
-    {
-        if (_instance != null && _instance != this)
-        {
-            enabled = false;
-            Destroy(gameObject);
-            return;
-        }
-        else
-        {
-            _instance = this;
-            ResetScore();
-            
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
-    }
+
     
 
     public void ActivateObject1()

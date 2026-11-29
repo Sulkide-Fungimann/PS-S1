@@ -20,7 +20,7 @@ public class DetectionEntity : AbstractEntity
     }
     
     [Serializable]
-    public class EntityEvent : UnityEvent<MonoBehaviour> { }
+    public class EntityEvent : UnityEvent<AbstractEntity> { }
 
     [Header("Detection Shape")]
     [SerializeField] private DetectionShape shape = DetectionShape.Sphere;
@@ -134,7 +134,7 @@ public class DetectionEntity : AbstractEntity
             : DetectionGeometry.Shape.Sphere(Position, Radius);
     }
 
-    internal void Evaluate(List<MonoBehaviour> candidates)
+    internal void Evaluate(List<AbstractEntity> candidates)
     {
         _evaluatedGeneration = _generation;
         _events.Clear();
@@ -164,21 +164,22 @@ public class DetectionEntity : AbstractEntity
         {
             if (this == null || !isActiveAndEnabled || _generation != _evaluatedGeneration) break;
             PendingEvent entry = _events[i];
-            if (entry.Kind != EventKind.Exit && (entry.Entity == null || !entry.Entity.isActiveAndEnabled)) continue;
+            if (entry.Kind != EventKind.Exit && !Accepts(entry.Entity)) continue;
             try
             {
+                AbstractEntity detectedEntity = (AbstractEntity)entry.Entity;
                 switch (entry.Kind)
                 {
                     case EventKind.Enter:
                         _notified.Add(entry.Entity);
                         enteredEntities.Add(entry.Entity);
-                        onEnter.Invoke(entry.Entity);
+                        onEnter.Invoke(detectedEntity);
                         break;
-                    case EventKind.Stay: onStay.Invoke(entry.Entity); break;
+                    case EventKind.Stay: onStay.Invoke(detectedEntity); break;
                     case EventKind.Exit:
                         _notified.Remove(entry.Entity);
                         exitedEntities.Add(entry.Entity);
-                        onExit.Invoke(entry.Entity);
+                        onExit.Invoke(detectedEntity);
                         break;
                 }
             }
@@ -193,6 +194,7 @@ public class DetectionEntity : AbstractEntity
     private bool Accepts(MonoBehaviour other)
     {
         if (other == null || other == this || !other.isActiveAndEnabled) return false;
+        if (!(other is AbstractEntity entity) || !PhysicsManager.CanLayersCollide(this, entity)) return false;
         EntityTypes type;
         if (other is DetectionEntity) type = EntityTypes.Detection;
         else if (other is SoftBodyEntity) type = EntityTypes.SoftBody;

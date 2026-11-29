@@ -2,7 +2,7 @@ using UnityEngine;
 
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
-public class SoftBodyEntity : MonoBehaviour
+public class SoftBodyEntity : AbstractEntity
 {
     [Header("Cube initial")]
 
@@ -15,7 +15,7 @@ public class SoftBodyEntity : MonoBehaviour
 
     [SerializeField] private bool pinFirstPoint = false;
 
-    [Header("Souplesse XPBD")]
+    [Header("Souplesse")]
 
     [SerializeField, Min(0f)] private float edgeCompliance = 0.005f;
 
@@ -23,9 +23,10 @@ public class SoftBodyEntity : MonoBehaviour
 
     [SerializeField, Min(0f)] private float damping = 0.5f;
 
-    [Header("Contacts avec le decor")]
+    [Header("Contacts")]
     [SerializeField] private bool collideWithWorld = true;
     [SerializeField] private bool collideWithPassives = true;
+    [SerializeField] private bool collideWithActives = true;
 
     [SerializeField, Min(0.001f)] private float particleRadius = 0.025f;
 
@@ -45,12 +46,62 @@ public class SoftBodyEntity : MonoBehaviour
     private float _previewSize;
     private int _previewSubdivisions;
 
-    private PhysicsManager _physicsManager;
     private MeshFilter _meshFilter;
     private Mesh _mesh;
     private Mesh _previousMesh;
     private bool _initialized;
     private Vector3 _pinLocalPosition;
+    private Bounds _simulationBounds;
+    private bool _boundsDirty = true;
+
+    public override bool UsesGravity => true;
+
+    public bool CollidesWithActives => collideWithActives;
+    public float ParticleRadius => Mathf.Max(0.001f, particleRadius);
+
+    public override Vector3 Position
+    {
+        get => _initialized ? SimulationBounds.center : transform.position;
+        set
+        {
+            Vector3 offset = value - Position;
+            transform.position += offset;
+            for (int i = 0; i < _positions.Length; i++)
+            {
+                _positions[i] += offset;
+                _previousPositions[i] += offset;
+            }
+            if (IsGrabbed) _grabTarget += offset;
+            _boundsDirty = true;
+            _grabVisualDirty = true;
+        }
+    }
+
+    public override float Radius
+    {
+        get => _initialized ? SimulationBounds.extents.magnitude : base.Radius;
+        protected set => base.Radius = value;
+    }
+
+    internal Bounds SimulationBounds
+    {
+        get
+        {
+            if (_boundsDirty && _positions.Length > 0)
+            {
+                Vector3 min = _positions[0], max = _positions[0];
+                for (int i = 1; i < _positions.Length; i++)
+                {
+                    min = Vector3.Min(min, _positions[i]);
+                    max = Vector3.Max(max, _positions[i]);
+                }
+                _simulationBounds = new Bounds((min + max) * 0.5f,
+                    max - min + Vector3.one * (2f * ParticleRadius));
+                _boundsDirty = false;
+            }
+            return _simulationBounds;
+        }
+    }
 
 
     private Vector3[] _positions = new Vector3[0];
@@ -67,6 +118,30 @@ public class SoftBodyEntity : MonoBehaviour
     public bool IsGrabbed => _grabbedParticle >= 0;
     public bool IsInitialized => _initialized;
 
+    private bool _lockGrabPointZ;
+    private float _grabPointZ;
+    public bool IsGrabPointZLocked => IsGrabbed && _lockGrabPointZ;
+    public Vector3 GrabPosition => IsGrabbed ? _grabTarget : Position;
+
+    // Contraindre uniquement la particule saisie, en coordonnees monde.
+    public void SetGrabPointZ(float worldZ)
+    {
+        if (!IsGrabbed || float.IsNaN(worldZ) || float.IsInfinity(worldZ)) return;
+        _grabPointZ = worldZ;
+        _lockGrabPointZ = true;
+        SetGrabTarget(_grabTarget);
+    }
+
+    private void EnforceGrabPointZ()
+    {
+        if (!IsGrabPointZLocked) return;
+        _grabTarget.z = _grabPointZ;
+        _positions[_grabbedParticle].z = _grabPointZ;
+        _velocities[_grabbedParticle].z = 0f;
+        _boundsDirty = true;
+        _grabVisualDirty = true;
+    }
+
     private SoftBodySkin _skin;
     private bool _cageHiddenBySkin;
     private bool _cageRendererWasEnabled;
@@ -77,8 +152,9 @@ public class SoftBodyEntity : MonoBehaviour
         public Vector4 Weights;
     }
 
-    private void Awake()
+    protected override void Awake()
     {
+        base.Awake();
         _meshFilter = GetComponent<MeshFilter>();
         if (_meshFilter == null || GetComponent<MeshRenderer>() == null)
         {
@@ -108,8 +184,6 @@ public class SoftBodyEntity : MonoBehaviour
         }
 
         if (_initialized) _physicsManager.Register(this);
-        
-        if (_initialized) _physicsManager.softBodyGrabber.AddSoftBodyToList(this);
     }
 
     private void OnDisable()
@@ -117,7 +191,7 @@ public class SoftBodyEntity : MonoBehaviour
         EndGrab(Vector3.zero, true);
         if (_physicsManager != null) _physicsManager.Unregister(this);
     }
-
+    
     [ContextMenu("Reset simulation")]
     public void ResetSimulation()
     {
@@ -184,6 +258,7 @@ public class SoftBodyEntity : MonoBehaviour
         _mesh.triangles = _data.SurfaceTriangles;
         _meshFilter.sharedMesh = _mesh;
         _initialized = true;
+        _boundsDirty = true;
         if (_skin != null && _skin.isActiveAndEnabled) _skin.Rebind();
         UpdateVisual();
     }
@@ -197,6 +272,7 @@ public class SoftBodyEntity : MonoBehaviour
 
     internal void BeginSubstep(float dt, Vector3 gravity)
     {
+        _boundsDirty = true;
         if (pinFirstPoint && _grabbedParticle == 0) EndGrab(Vector3.zero, true);
         RefreshInverseMasses();
         if (pinFirstPoint)
@@ -232,6 +308,7 @@ public class SoftBodyEntity : MonoBehaviour
 
     internal void SolveConstraints(float dt)
     {
+        _boundsDirty = true;
         for (int i = 0; i < _distanceConstraints.Length; i++)
             _distanceConstraints[i].Solve(_positions, _inverseMasses, dt);
         for (int i = 0; i < _volumeConstraints.Length; i++)
@@ -241,41 +318,216 @@ public class SoftBodyEntity : MonoBehaviour
     internal void SolveEnvironmentContacts()
     {
         if (!collideWithWorld && !collideWithPassives) return;
+        _boundsDirty = true;
         float radius = Mathf.Max(0.001f, particleRadius);
         for (int i = 0; i < _positions.Length; i++)
         {
             if (_inverseMasses[i] == 0f && i != _grabbedParticle) continue;
             _positions[i] = _physicsManager.ResolveSoftBodyMotion(
-                _previousPositions[i], _positions[i], _velocities[i], radius,
-                collideWithWorld, collideWithPassives);
+                this, _previousPositions[i], _positions[i], _velocities[i], radius,
+                collideWithWorld, collideWithPassives, true);
             if (i == _grabbedParticle) _grabTarget = _positions[i];
         }
+        // La profondeur imposee est prioritaire sur une correction de collision en Z.
+        EnforceGrabPointZ();
     }
 
     internal void EndSubstep(float dt)
     {
         if (dt <= 0f) return;
+        EnforceGrabPointZ();
         float dampingFactor = Mathf.Exp(-Mathf.Max(0f, damping) * dt);
         float radius = Mathf.Max(0.001f, particleRadius);
         for (int i = 0; i < _positions.Length; i++)
         {
-            if (_inverseMasses[i] == 0f) continue; _velocities[i] = (_positions[i] - _previousPositions[i]) / dt;
-            if (collideWithPassives) _physicsManager.ClipSoftBodyPassiveVelocity(_positions[i], ref _velocities[i], radius);
+            if (_inverseMasses[i] == 0f)
+            {
+                // Un point tenu ou fixe peut toucher un passif sans etre deplace.
+                if (collideWithPassives)
+                {
+                    Vector3 ignoredVelocity = Vector3.zero;
+                    _physicsManager.ClipSoftBodyPassiveVelocity(this, _positions[i], ref ignoredVelocity, radius, true);
+                }
+                continue;
+            }
+            _velocities[i] = (_positions[i] - _previousPositions[i]) / dt;
+            if (collideWithPassives) _physicsManager.ClipSoftBodyPassiveVelocity(this, _positions[i], ref _velocities[i], radius, true);
             if (collideWithWorld) _physicsManager.ClipSoftBodyVelocity(_positions[i], ref _velocities[i], radius); 
             _velocities[i] *= dampingFactor;
         }
+    }
+
+    internal struct SurfaceContact
+    {
+        public int A, B, C;
+        public Vector3 Weights;
+        public Vector3 Point, Normal;
+        public float Penetration;
+    }
+    
+    
+    internal bool TryGetSphereContact(Vector3 center, float radius, out SurfaceContact contact)
+    {
+        contact = default;
+        if (!_initialized || SimulationBounds.SqrDistance(center) > radius * radius) return false;
+        float closestSquared = float.PositiveInfinity;
+        for (int i = 0; i < _data.SurfaceTriangles.Length; i += 3)
+        {
+            int a = _data.SurfaceTriangles[i];
+            int b = _data.SurfaceTriangles[i + 1];
+            int c = _data.SurfaceTriangles[i + 2];
+            Vector3 point = ClosestTrianglePoint(center, _positions[a], _positions[b], _positions[c], out Vector3 weights);
+            float squared = (center - point).sqrMagnitude;
+            if (squared >= closestSquared) continue;
+            closestSquared = squared;
+            contact.A = a;
+            contact.B = b;
+            contact.C = c;
+            contact.Weights = weights;
+            contact.Point = point;
+        }
+        if (float.IsInfinity(closestSquared)) return false;
+        bool inside = ContainsSimulationPoint(center);
+        float combinedRadius = radius + ParticleRadius;
+        if (!inside && closestSquared > combinedRadius * combinedRadius) return false;
+
+        float distance = Mathf.Sqrt(closestSquared);
+        if (distance > 0.000001f)
+            contact.Normal = (center - contact.Point) * ((inside ? -1f : 1f) / distance);
+        else
+        {
+            contact.Normal = Vector3.Cross(_positions[contact.B] - _positions[contact.A],
+                _positions[contact.C] - _positions[contact.A]).normalized;
+            if (contact.Normal.sqrMagnitude < 0.000001f) contact.Normal = Vector3.up;
+        }
+        contact.Penetration = inside ? combinedRadius + distance : combinedRadius - distance;
+        return true;
+    }
+
+    private bool ContainsSimulationPoint(Vector3 point)
+    {
+        for (int i = 0; i < _data.Tetrahedra.Length; i += 4)
+        {
+            Vector3 a = _positions[_data.Tetrahedra[i]];
+            Vector3 b = _positions[_data.Tetrahedra[i + 1]] - a;
+            Vector3 c = _positions[_data.Tetrahedra[i + 2]] - a;
+            Vector3 d = _positions[_data.Tetrahedra[i + 3]] - a;
+            Vector3 relative = point - a;
+            float determinant = Vector3.Dot(b, Vector3.Cross(c, d));
+            if (Mathf.Abs(determinant) < 1e-12f) continue;
+            float u = Vector3.Dot(relative, Vector3.Cross(c, d)) / determinant;
+            float v = Vector3.Dot(b, Vector3.Cross(relative, d)) / determinant;
+            float w = Vector3.Dot(b, Vector3.Cross(c, relative)) / determinant;
+            if (u >= -0.000001f && v >= -0.000001f && w >= -0.000001f &&
+                u + v + w <= 1.000001f) return true;
+        }
+        return false;
+    }
+
+    private static Vector3 ClosestTrianglePoint(Vector3 p, Vector3 a, Vector3 b, Vector3 c,
+        out Vector3 weights)
+    {
+        Vector3 ab = b - a, ac = c - a;
+        Vector3 normal = Vector3.Cross(ab, ac);
+        float normalSquared = normal.sqrMagnitude;
+        if (normalSquared > 1e-20f)
+        {
+            Vector3 projected = p - normal * (Vector3.Dot(p - a, normal) / normalSquared);
+            float v = Vector3.Dot(Vector3.Cross(projected - a, ac), normal) / normalSquared;
+            float w = Vector3.Dot(Vector3.Cross(ab, projected - a), normal) / normalSquared;
+            float u = 1f - v - w;
+            if (u >= 0f && v >= 0f && w >= 0f)
+            {
+                weights = new Vector3(u, v, w);
+                return projected;
+            }
+        }
+
+
+        float t = SegmentParameter(p, a, b);
+        Vector3 closest = a + ab * t;
+        weights = new Vector3(1f - t, t, 0f);
+        float squared = (p - closest).sqrMagnitude;
+        t = SegmentParameter(p, b, c);
+        Vector3 candidate = b + (c - b) * t;
+        float candidateSquared = (p - candidate).sqrMagnitude;
+        if (candidateSquared < squared)
+        {
+            closest = candidate;
+            squared = candidateSquared;
+            weights = new Vector3(0f, 1f - t, t);
+        }
+        t = SegmentParameter(p, c, a);
+        candidate = c + (a - c) * t;
+        if ((p - candidate).sqrMagnitude < squared)
+        {
+            closest = candidate;
+            weights = new Vector3(t, 0f, 1f - t);
+        }
+        return closest;
+    }
+
+    private static float SegmentParameter(Vector3 point, Vector3 from, Vector3 to)
+    {
+        Vector3 edge = to - from;
+        return edge.sqrMagnitude > 1e-20f
+            ? Mathf.Clamp01(Vector3.Dot(point - from, edge) / edge.sqrMagnitude) : 0f;
+    }
+
+    internal float GetSurfaceInverseMass(SurfaceContact contact)
+    {
+        Vector3 w = contact.Weights;
+        return w.x * w.x * _inverseMasses[contact.A]
+            + w.y * w.y * _inverseMasses[contact.B]
+            + w.z * w.z * _inverseMasses[contact.C];
+    }
+
+    internal Vector3 GetSurfaceVelocity(SurfaceContact contact)
+    {
+        return _velocities[contact.A] * contact.Weights.x
+            + _velocities[contact.B] * contact.Weights.y
+            + _velocities[contact.C] * contact.Weights.z;
+    }
+
+    internal void ApplySurfaceCorrection(SurfaceContact contact, Vector3 correction)
+    {
+        CorrectParticle(contact.A, correction * (contact.Weights.x * _inverseMasses[contact.A]));
+        CorrectParticle(contact.B, correction * (contact.Weights.y * _inverseMasses[contact.B]));
+        CorrectParticle(contact.C, correction * (contact.Weights.z * _inverseMasses[contact.C]));
+        _boundsDirty = true;
+    }
+
+    private void CorrectParticle(int index, Vector3 offset)
+    {
+        _positions[index] += offset;
+        _previousPositions[index] += offset;
+    }
+
+    internal void ApplySurfaceImpulse(SurfaceContact contact, Vector3 impulse, float dt)
+    {
+        ImpulseParticle(contact.A, impulse * (contact.Weights.x * _inverseMasses[contact.A]), dt);
+        ImpulseParticle(contact.B, impulse * (contact.Weights.y * _inverseMasses[contact.B]), dt);
+        ImpulseParticle(contact.C, impulse * (contact.Weights.z * _inverseMasses[contact.C]), dt);
+    }
+
+    private void ImpulseParticle(int index, Vector3 velocityChange, float dt)
+    {
+        _velocities[index] += velocityChange;
+        _previousPositions[index] -= velocityChange * dt;
+    }
+
+    internal float GetMaximumParticleSpeed()
+    {
+        float speedSquared = 0f;
+        for (int i = 0; i < _velocities.Length; i++)
+            speedSquared = Mathf.Max(speedSquared, _velocities[i].sqrMagnitude);
+        return Mathf.Sqrt(speedSquared);
     }
     
     internal bool OverlapsDetection(DetectionGeometry.Shape zone)
     {
         if (!_initialized || _data == null || _positions.Length == 0) return false;
-        Vector3 min = _positions[0], max = _positions[0];
-        for (int i = 1; i < _positions.Length; i++)
-        {
-            min = Vector3.Min(min, _positions[i]);
-            max = Vector3.Max(max, _positions[i]);
-        }
-        if (!zone.Bounds.Intersects(new Bounds((min + max) * 0.5f, max - min))) return false;
+        if (!zone.Bounds.Intersects(SimulationBounds)) return false;
         for (int offset = 0; offset < _data.Tetrahedra.Length; offset += 4)
         {
             if (DetectionGeometry.OverlapsTetrahedron(zone,
@@ -325,6 +577,7 @@ public class SoftBodyEntity : MonoBehaviour
         if (!_initialized || !isActiveAndEnabled || _physicsManager == null || IsGrabbed || particleIndex < 0 || particleIndex >= _positions.Length || (particleIndex == 0 && pinFirstPoint)) return false;
 
         _grabbedParticle = particleIndex;
+        _lockGrabPointZ = false;
         _grabTarget = _positions[particleIndex];
         pointPosition = _grabTarget;
         _velocities[particleIndex] = Vector3.zero;
@@ -335,14 +588,18 @@ public class SoftBodyEntity : MonoBehaviour
     public Vector3 SetGrabTarget(Vector3 target)
     {
         if (!IsGrabbed) return target;
+        if (_lockGrabPointZ) target.z = _grabPointZ;
         if (_physicsManager != null)
         {
             if (collideWithPassives) _physicsManager.RefreshSoftBodyPassiveColliders();
-            target = _physicsManager.ResolveSoftBodyMotion(_positions[_grabbedParticle], target, target - _positions[_grabbedParticle], Mathf.Max(0.001f, particleRadius), collideWithWorld, collideWithPassives);
+            target = _physicsManager.ResolveSoftBodyMotion(this, _positions[_grabbedParticle], target, target - _positions[_grabbedParticle], ParticleRadius, collideWithWorld, collideWithPassives);
         }
 
+        // Le solveur de contacts peut modifier Z : reappliquer la contrainte.
+        if (_lockGrabPointZ) target.z = _grabPointZ;
         _grabTarget = target;
         _positions[_grabbedParticle] = target;
+        _boundsDirty = true;
         _grabVisualDirty = true;
         return target;
     }
@@ -351,6 +608,8 @@ public class SoftBodyEntity : MonoBehaviour
     {
         if (!IsGrabbed) return;
         int index = _grabbedParticle;
+        if (_lockGrabPointZ) releaseVelocity.z = 0f;
+        _lockGrabPointZ = false;
         _grabbedParticle = -1;
         RefreshInverseMasses();
         _velocities[index] = canceled || _inverseMasses[index] == 0f ? Vector3.zero : releaseVelocity;
@@ -360,7 +619,7 @@ public class SoftBodyEntity : MonoBehaviour
             if (collideWithPassives)
             {
                 _physicsManager.RefreshSoftBodyPassiveColliders();
-                _physicsManager.ClipSoftBodyPassiveVelocity(_positions[index], ref _velocities[index], radius);
+                _physicsManager.ClipSoftBodyPassiveVelocity(this, _positions[index], ref _velocities[index], radius);
             }
             if (collideWithWorld) _physicsManager.ClipSoftBodyVelocity(_positions[index], ref _velocities[index], radius);
         }
@@ -372,7 +631,6 @@ public class SoftBodyEntity : MonoBehaviour
         hitDistance = float.PositiveInfinity;
         hitPoint = Vector3.zero;
         particleIndex = -1;
-        // UI occlusion can also query a body currently held by a finger.
         if (!_initialized || !isActiveAndEnabled || (IsGrabbed && !includeGrabbed)) return false;
 
         if (_skin != null && _skin.IsBound && _skin.isActiveAndEnabled)
@@ -505,15 +763,15 @@ public class SoftBodyEntity : MonoBehaviour
             + _positions[binding.D] * binding.Weights.w;
     }
 
-    private void OnDrawGizmos()
+    protected override void OnDrawGizmos()
     {
-        if (!drawGizmos) return;
+        if (!DebugEnabled || !drawGizmos) return;
         SoftBodyMeshData data;
         bool simulated = Application.isPlaying && _initialized;
         if (simulated) data = _data;
         else
         {
-            if (_previewData == null || _previewSize != size || _previewSubdivisions != subdivisions)
+            if (_previewData == null || !Mathf.Approximately(_previewSize, size) || _previewSubdivisions != subdivisions)
             {
                 _previewData = SoftBodyMeshData.CreateCube(size, subdivisions);
                 _previewSize = size;

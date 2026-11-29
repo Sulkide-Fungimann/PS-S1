@@ -23,6 +23,15 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/PodiumSelection.unity
     guid: 2aa12b33f6aee0e45a301ad388f18595
+  - enabled: 1
+    path: Assets/Scenes/GardenPodium.unity
+    guid: 22a70a1aca9d4b24eb62f22ce2fe9d89
+  - enabled: 1
+    path: Assets/Scenes/GardenCollection.unity
+    guid: 4e7dd878e562a6c4a9c5a3d2827b96d6
+  - enabled: 1
+    path: Assets/Scenes/Loot.unity
+    guid: 726639e748d825348b35c669433c65af
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: eba72d10a37c6f947adb9eae291be869, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}

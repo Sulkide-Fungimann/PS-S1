@@ -3,7 +3,7 @@ using System.Collections.Generic;
 using System.IO;
 using UnityEngine;
 
-public static class CatalogueSaveSystem
+public static class SaveSystem
 {
     [Serializable]
     private sealed class SaveData
@@ -12,6 +12,9 @@ public static class CatalogueSaveSystem
         public List<ItemState> Items;
         public string[] PodiumSlots;
         public int currentPodiumToModifiy;
+        public string GardenSquishyId;
+        public int currentScore;
+        public int currentToken;
     }
 
     [Serializable]
@@ -31,7 +34,45 @@ public static class CatalogueSaveSystem
 
     public static event Action Changed;
     public static string SaveFilePath => Path.Combine(Application.persistentDataPath, "catalogue.json");
+    
+    public static bool SaveGameResults(int score, int tokens)
+    {
+        EnsureLoaded();
+        int previousScore = data.currentScore;
+        int previousToken = data.currentToken;
+        data.currentScore = Math.Max(0, score);
+        data.currentToken = Math.Max(0, tokens);
 
+        if (!Save())
+        {
+            data.currentScore = previousScore;
+            data.currentToken = previousToken;
+            return false;
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    public static int CurrentScore
+    {
+        get
+        {
+            EnsureLoaded();
+            return data.currentScore;
+        }
+    }
+
+    public static int CurrentToken
+    {
+        get
+        {
+            EnsureLoaded();
+            return data.currentToken;
+        }
+    }
+    
+    
     public static int CurrentPodiumToModifiy
     {
         get
@@ -39,6 +80,62 @@ public static class CatalogueSaveSystem
             EnsureLoaded();
             return data.currentPodiumToModifiy;
         }
+    }
+    
+    public static string GardenSquishyId
+    {
+        get
+        {
+            EnsureLoaded();
+            return data.GardenSquishyId;
+        }
+    }
+
+    public static Squishy GetGardenSquishy(IEnumerable<Squishy> catalogue)
+    {
+        string id = GardenSquishyId;
+        if (catalogue == null || string.IsNullOrEmpty(id))
+            return null;
+
+        foreach (Squishy squishy in catalogue)
+        {
+            if (squishy != null && string.Equals(squishy.SaveId, id, StringComparison.Ordinal))
+                return squishy;
+        }
+
+        return null;
+    }
+
+    public static bool SetGardenSquishy(Squishy squishy)
+    {
+        if (squishy == null || string.IsNullOrWhiteSpace(squishy.SaveId))
+        {
+            Debug.LogWarning("CatalogueSaveSystem : Squishy ou SaveId manquant pour le jardin.");
+            return false;
+        }
+
+        return SaveGardenSquishyId(squishy.SaveId);
+    }
+
+    public static bool ResetGardenSquishy()
+    {
+        return SaveGardenSquishyId("");
+    }
+
+    private static bool SaveGardenSquishyId(string id)
+    {
+        EnsureLoaded();
+        string previousId = data.GardenSquishyId;
+        data.GardenSquishyId = id;
+
+        if (!Save())
+        {
+            data.GardenSquishyId = previousId;
+            return false;
+        }
+
+        Changed?.Invoke();
+        return true;
     }
 
     [RuntimeInitializeOnLoadMethod(RuntimeInitializeLoadType.SubsystemRegistration)]
@@ -66,7 +163,7 @@ public static class CatalogueSaveSystem
             {
                 SaveData existing = JsonUtility.FromJson<SaveData>(File.ReadAllText(SaveFilePath));
 
-                if (existing == null || (existing.Version != 1 && existing.Version != 2)
+                if (existing == null || (existing.Version != 1 && existing.Version != 2 && existing.Version != 3)
                     || existing.Items == null)
                     throw new FormatException("Format ou version de sauvegarde invalide.");
 
@@ -105,8 +202,14 @@ public static class CatalogueSaveSystem
                         needsSave = true;
                     }
                 }
+                
+                if (existing.Version < 3 || existing.GardenSquishyId == null)
+                {
+                    existing.GardenSquishyId = "";
+                    needsSave = true;
+                }
 
-                existing.Version = 2;
+                existing.Version = 3;
                 data = existing;
             }
             else
@@ -201,6 +304,20 @@ public static class CatalogueSaveSystem
         Commit();
     }
 
+    public static void ResetPodiumSlot(int podiumNumber)
+    {
+        EnsureLoaded();
+
+        if (!IsValidPodium(podiumNumber))
+        {
+            Debug.LogWarning("CatalogueSaveSystem : le numero de podium doit etre 1, 2 ou 3.");
+            return;
+        }
+
+        data.PodiumSlots[podiumNumber - 1] = "";
+        Commit();
+    }
+
     public static void ResetPodiumState()
     {
         EnsureLoaded();
@@ -236,7 +353,7 @@ public static class CatalogueSaveSystem
 
         try
         {
-            data.Version = 2;
+            data.Version = 3;
             data.Items = new List<ItemState>(states.Values);
             data.Items.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             string path = SaveFilePath;
@@ -268,10 +385,11 @@ public static class CatalogueSaveSystem
     {
         return new SaveData
         {
-            Version = 2,
+            Version = 3,
             Items = new List<ItemState>(),
             PodiumSlots = new[] { "", "", "" },
-            currentPodiumToModifiy = 1
+            currentPodiumToModifiy = 1,
+            GardenSquishyId = ""
         };
     }
 

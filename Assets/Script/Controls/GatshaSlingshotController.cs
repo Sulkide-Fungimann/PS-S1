@@ -1,4 +1,5 @@
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.Rendering;
 
 
@@ -34,6 +35,12 @@ public class GatshaSlingshotController : MonoBehaviour
     [SerializeField, Min(0.001f)] private float lineWidth = 0.025f;
     [SerializeField, Min(0.001f)] private float arrowHeadLength = 0.18f;
 
+    [Header("Grab Events")]
+    [Tooltip("Declenche une fois lorsqu'une boule est saisie avec succes.")]
+    public UnityEvent OnGrab = new UnityEvent();
+    [Tooltip("Declenche une fois lorsque la saisie se termine, y compris en cas d'annulation.")]
+    public UnityEvent OnUngrab = new UnityEvent();
+
     public GatshaBallEntity SelectedBall => _selected;
     public Vector3 PreviewVelocity { get; private set; }
 
@@ -47,6 +54,8 @@ public class GatshaSlingshotController : MonoBehaviour
     private Vector3 _pull;
     private Plane _aimPlane;
     private bool _gestureActive;
+    // Un contact dans le vide est un geste, mais pas une saisie.
+    private bool _grabActive;
     private LineRenderer _elastic;
     private LineRenderer _shaft;
     private LineRenderer _head;
@@ -125,6 +134,7 @@ public class GatshaSlingshotController : MonoBehaviour
         if (!ball.BeginAim()) return;
 
         _selected = ball;
+        _grabActive = true;
         _startScreenPosition = screenPosition;
         _lastScreenPosition = screenPosition;
         _grabOffset = ball.Position - fingerWorld;
@@ -132,6 +142,7 @@ public class GatshaSlingshotController : MonoBehaviour
         _pull = Vector3.zero;
         PreviewVelocity = Vector3.zero;
         EnsureVisuals();
+        OnGrab?.Invoke();
     }
 
     private GatshaBallEntity PickBall(Vector2 screenPosition)
@@ -213,20 +224,29 @@ public class GatshaSlingshotController : MonoBehaviour
 
     private void EndContact(bool canceled)
     {
+        bool wasGrabbing = _grabActive;
         GatshaBallEntity ball = _selected;
         _selected = null;
         _gestureActive = false;
+        _grabActive = false;
         if (ball != null && ball.IsSelected)
             ball.EndAim(PreviewVelocity, canceled || Time.timeScale <= 0f);
         PreviewVelocity = Vector3.zero;
         _pull = Vector3.zero;
         ShowVisuals(false);
+        // L'etat est reinitialise avant l'event : un listener peut desactiver ce script.
+        if (wasGrabbing) OnUngrab?.Invoke();
     }
 
     private void LateUpdate()
     {
         if (_selected == null || !_selected.IsSelected || !_selected.isActiveAndEnabled)
         {
+            if (_grabActive)
+            {
+                EndContact(true);
+                return;
+            }
             _selected = null;
             PreviewVelocity = Vector3.zero;
             ShowVisuals(false);

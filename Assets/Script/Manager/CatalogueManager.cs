@@ -27,17 +27,17 @@ public sealed class CatalogueManager : MonoBehaviour
     private bool initialized;
     private bool registered;
 
-    public string SaveFilePath => CatalogueSaveSystem.SaveFilePath;
+    public string SaveFilePath => SaveSystem.SaveFilePath;
 
     private void OnEnable()
     {
-        CatalogueSaveSystem.Changed += RefreshExistingSlots;
+        SaveSystem.Changed += RefreshExistingSlots;
         RefreshExistingSlots();
     }
 
     private void OnDisable()
     {
-        CatalogueSaveSystem.Changed -= RefreshExistingSlots;
+        SaveSystem.Changed -= RefreshExistingSlots;
     }
 
     public string LockedName => lockedName;
@@ -121,7 +121,7 @@ public sealed class CatalogueManager : MonoBehaviour
             SquishySlot slot = slotInstance.GetComponent<SquishySlot>();
             slot.name = $"Slot - {entry.Squishy.SquishyName}";
             slotsBySquishy.Add(entry.Squishy, slot);
-            CatalogueSaveSystem.TryGetState(id, out bool locked, out bool isFavorit);
+            SaveSystem.TryGetState(id, out bool locked, out bool isFavorit);
             slot.Initialize(this, entry.Squishy, locked, isFavorit);
             slot.gameObject.SetActive(true);
             lastSlot = slot;
@@ -148,8 +148,8 @@ public sealed class CatalogueManager : MonoBehaviour
     {
         if (TryGetId(squishy, out string id))
         {
-            CatalogueSaveSystem.TryGetState(id, out _, out bool favorit);
-            CatalogueSaveSystem.SetState(id, locked, favorit);
+            SaveSystem.TryGetState(id, out _, out bool favorit);
+            SaveSystem.SetState(id, locked, favorit);
         }
     }
 
@@ -162,8 +162,8 @@ public sealed class CatalogueManager : MonoBehaviour
     {
         if (TryGetId(squishy, out string id))
         {
-            CatalogueSaveSystem.TryGetState(id, out bool locked, out _);
-            CatalogueSaveSystem.SetState(id, locked, value);
+            SaveSystem.TryGetState(id, out bool locked, out _);
+            SaveSystem.SetState(id, locked, value);
         }
     }
 
@@ -171,15 +171,15 @@ public sealed class CatalogueManager : MonoBehaviour
     {
         if (TryGetId(squishy, out string id))
         {
-            CatalogueSaveSystem.TryGetState(id, out bool locked, out bool favorit);
-            CatalogueSaveSystem.SetState(id, locked, !favorit);
+            SaveSystem.TryGetState(id, out bool locked, out bool favorit);
+            SaveSystem.SetState(id, locked, !favorit);
         }
     }
 
     public void SetSquishyState(Squishy squishy, bool locked, bool isFavorit)
     {
         if (TryGetId(squishy, out string id))
-            CatalogueSaveSystem.SetState(id, locked, isFavorit);
+            SaveSystem.SetState(id, locked, isFavorit);
     }
 
     public void SetCurrentPodiumToSquishy(Squishy squishy)
@@ -187,7 +187,7 @@ public sealed class CatalogueManager : MonoBehaviour
         if (!TryGetId(squishy, out string id))
             return;
 
-        CatalogueSaveSystem.TryGetState(id, out bool locked, out _);
+        SaveSystem.TryGetState(id, out bool locked, out _);
 
         if (locked)
         {
@@ -195,13 +195,13 @@ public sealed class CatalogueManager : MonoBehaviour
             return;
         }
 
-        if (squishy.SquishyPrefab == null)
+        if (squishy.SquishyPrefabCollection == null)
         {
             Debug.LogWarning($"CatalogueManager : prefab manquant pour {squishy.SquishyName}.", this);
             return;
         }
 
-        CatalogueSaveSystem.SetCurrentPodiumToSquishy(id);
+        SaveSystem.SetCurrentPodiumToSquishy(id);
     }
 
     public void RefreshCatalogue()
@@ -220,7 +220,7 @@ public sealed class CatalogueManager : MonoBehaviour
         }
 
         RegisterCatalogue();
-        CatalogueSaveSystem.ResetCatalogue(catalogueIds.Values);
+        SaveSystem.ResetCatalogue(catalogueIds.Values);
         RefreshExistingSlots();
     }
 
@@ -233,7 +233,7 @@ public sealed class CatalogueManager : MonoBehaviour
     public bool SaveCatalogue()
     {
         RegisterCatalogue();
-        return CatalogueSaveSystem.Save();
+        return SaveSystem.Save();
     }
 
     private void RegisterCatalogue()
@@ -260,7 +260,7 @@ public sealed class CatalogueManager : MonoBehaviour
             catalogueIds.Add(entry.Squishy, id);
         }
 
-        CatalogueSaveSystem.EnsureItems(catalogueIds.Values);
+        SaveSystem.EnsureItems(catalogueIds.Values);
     }
 
     private bool TryGetId(Squishy squishy, out string id)
@@ -282,7 +282,7 @@ public sealed class CatalogueManager : MonoBehaviour
             if (entry.Value == null || !catalogueIds.TryGetValue(entry.Key, out string id))
                 continue;
 
-            CatalogueSaveSystem.TryGetState(id, out bool locked, out bool favorit);
+            SaveSystem.TryGetState(id, out bool locked, out bool favorit);
             entry.Value.ApplyState(locked, favorit);
         }
     }
@@ -298,7 +298,7 @@ public sealed class CatalogueManager : MonoBehaviour
         
 
         Squishy data = slot.Squishy;
-        string prefabName = data.SquishyPrefab != null ? data.SquishyPrefab.name : "Aucun prefab";
+        string prefabName = data.SquishyPrefabCollection != null ? data.SquishyPrefabCollection.name : "Aucun prefab";
         Debug.Log($"Squishy : {data.SquishyName} | RarityLevel : {data.RarityLevel} | Prefab : {prefabName}", this);
     }
     
@@ -314,7 +314,7 @@ public sealed class CatalogueManager : MonoBehaviour
         SetCurrentPodiumToSquishy(slot.Squishy);
 
         Squishy data = slot.Squishy;
-        string prefabName = data.SquishyPrefab != null ? data.SquishyPrefab.name : "Aucun prefab";
+        string prefabName = data.SquishyPrefabCollection != null ? data.SquishyPrefabCollection.name : "Aucun prefab";
         Debug.Log($"Squishy : {data.SquishyName} | RarityLevel : {data.RarityLevel} | Prefab : {prefabName}", this);
     }
 

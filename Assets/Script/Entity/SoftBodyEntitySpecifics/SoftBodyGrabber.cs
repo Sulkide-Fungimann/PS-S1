@@ -1,5 +1,6 @@
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.EventSystems;
 using UnityEngine.UI;
 
@@ -21,6 +22,12 @@ public class SoftBodyGrabber : MonoBehaviour
     [SerializeField, Min(0f)] private float maximumThrowSpeed = 12f;
     [SerializeField, Min(0f)] private float velocitySmoothing = 0.04f;
 
+    [Header("Grab Events")]
+    public UnityEvent<SoftBodyEntity, SoftBodyGrabber> OnGrab =
+        new UnityEvent<SoftBodyEntity, SoftBodyGrabber>();
+    public UnityEvent<SoftBodyEntity, SoftBodyGrabber> OnUngrab =
+        new UnityEvent<SoftBodyEntity, SoftBodyGrabber>();
+
     private static readonly List<SoftBodyGrabber> ActiveGrabbers = new List<SoftBodyGrabber>();
     public const float UIDepthTolerance = 0.0001f;
     private int _pressFrame = -1;
@@ -31,8 +38,11 @@ public class SoftBodyGrabber : MonoBehaviour
     private SoftBodyEntity _body;
     private bool _dragging;
     private UnityEngine.Plane _dragPlane;
+    
     private Vector3 _grabOffset;
+
     private Vector3 _lastTarget;
+    private Vector2 _lastScreenPosition;
     private double _lastSampleTime;
     private Vector3 _estimatedVelocity;
 
@@ -81,6 +91,21 @@ public class SoftBodyGrabber : MonoBehaviour
         if (_body == null || !_body.isActiveAndEnabled || !_body.IsGrabbed || gameplayCamera == null || !gameplayCamera.isActiveAndEnabled || _subscribedInput == null || !_subscribedInput.isActiveAndEnabled || Time.timeScale <= 0f) Release(true);
     }
 
+    public void OnEntityBeenGrabbedOverridePos(float newZPos)
+    {
+        if (!_dragging || _body == null || !_body.IsGrabbed || gameplayCamera == null
+            || float.IsNaN(newZPos) || float.IsInfinity(newZPos)) return;
+
+        _body.SetGrabPointZ(newZPos);
+        Vector3 grabbedPoint = _body.GrabPosition;
+        _dragPlane = new Plane(Vector3.forward, grabbedPoint);
+        Ray ray = gameplayCamera.ScreenPointToRay(_lastScreenPosition);
+        if (_dragPlane.Raycast(ray, out float distance)) _grabOffset = grabbedPoint - ray.GetPoint(distance);
+        _grabOffset.z = 0f;
+        _lastTarget = grabbedPoint;
+        _estimatedVelocity = Vector3.zero;
+    }
+    
     public void AddSoftBodyToList(SoftBodyEntity bodyEntity)
     {
         targets.Add(bodyEntity);
@@ -89,7 +114,7 @@ public class SoftBodyGrabber : MonoBehaviour
     private void ContactStarted(Vector2 screenPosition, double sampleTime)
     {
         Release(true);
-        if (Time.timeScale <= 0f || gameplayCamera == null || !gameplayCamera.isActiveAndEnabled || !gameplayCamera.pixelRect.Contains(screenPosition) || targets == null) return;
+        if (!isActiveAndEnabled || Time.timeScale <= 0f || gameplayCamera == null || !gameplayCamera.isActiveAndEnabled || !gameplayCamera.pixelRect.Contains(screenPosition) || targets == null) return;
 
         Ray ray = gameplayCamera.ScreenPointToRay(screenPosition);
         float closest = Mathf.Max(0.01f, maximumPickDistance);
@@ -119,9 +144,11 @@ public class SoftBodyGrabber : MonoBehaviour
         _dragPlane = new Plane(gameplayCamera.transform.forward, selectedHit);
 
         _grabOffset = particlePosition - selectedHit;
+        _lastScreenPosition = screenPosition;
         _lastTarget = particlePosition;
         _lastSampleTime = sampleTime;
         _estimatedVelocity = Vector3.zero;
+        OnGrab?.Invoke(_body, this);
     }
 
     private void ContactMoved(Vector2 screenPosition, double sampleTime)
@@ -134,6 +161,9 @@ public class SoftBodyGrabber : MonoBehaviour
             return;
         }
 
+        _lastScreenPosition = screenPosition;
+        if (_body.IsGrabPointZLocked)
+            _dragPlane = new Plane(Vector3.forward, _body.GrabPosition);
         Ray ray = gameplayCamera.ScreenPointToRay(screenPosition);
         if (!_dragPlane.Raycast(ray, out float distance)) return;
         Vector3 target = _body.SetGrabTarget(ray.GetPoint(distance) + _grabOffset);
@@ -149,6 +179,7 @@ public class SoftBodyGrabber : MonoBehaviour
         else
         {
             Vector3 measuredVelocity = (target - _lastTarget) / dt;
+            if (_body.IsGrabPointZLocked) measuredVelocity.z = 0f;
             float blend = velocitySmoothing <= 0f ? 1f : 1f - Mathf.Exp(-dt / velocitySmoothing);
             _estimatedVelocity = Vector3.Lerp(_estimatedVelocity, measuredVelocity, blend);
         }
@@ -163,6 +194,8 @@ public class SoftBodyGrabber : MonoBehaviour
 
     private void Release(bool canceled)
     {
+        bool wasDragging = _dragging;
+        SoftBodyEntity releasedBody = _body;
         if (_dragging && _body != null && _body.IsGrabbed)
         {
 
@@ -170,9 +203,11 @@ public class SoftBodyGrabber : MonoBehaviour
             Vector3 velocity = canceled || stale ? Vector3.zero : Vector3.ClampMagnitude(_estimatedVelocity * Mathf.Max(0f, throwMultiplier), Mathf.Max(0f, maximumThrowSpeed));
             _body.EndGrab(velocity, canceled);
         }
+
         _body = null;
         _dragging = false;
         _estimatedVelocity = Vector3.zero;
+        if (wasDragging) OnUngrab?.Invoke(releasedBody, this);
     }
 
     private bool IsOverUI(Vector2 screenPosition, Ray ray, float bodyDistance)

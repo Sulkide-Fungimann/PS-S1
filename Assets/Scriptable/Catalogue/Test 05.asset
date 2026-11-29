@@ -17,4 +17,5 @@ MonoBehaviour:
   iconLocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
   iconUnlocked: {fileID: 21300000, guid: a5261d3d38b44e04fab3b435f14b0110, type: 3}
   RarityLevel: 1
-  SquishyPrefab: {fileID: 2615336370234048967, guid: 075ee8e87cf8adf43be2e185ad511a94, type: 3}
+  SquishyPrefabCollection: {fileID: 2615336370234048967, guid: 0aeb7245ce2342f468bf9ed6b76ac41c, type: 3}
+  SquishyPrefabGarden: {fileID: 2615336370234048967, guid: 9a3bb24339eb35343a86fddaaf0ee5ac, type: 3}

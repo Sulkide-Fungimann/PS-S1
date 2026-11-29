@@ -112,7 +112,7 @@ public class ActiveEntity : AbstractEntity
         }
     }
 
-    public virtual bool UsesGravity => true;
+    public override bool UsesGravity => true;
     public virtual bool IsKinematic => false;
     public virtual bool CollidesWithWorld => true;
     

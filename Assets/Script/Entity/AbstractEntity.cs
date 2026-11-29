@@ -3,6 +3,22 @@ using UnityEngine;
 public abstract class AbstractEntity : MonoBehaviour
 {    
     protected PhysicsManager _physicsManager;
+    private bool _autoDestructRequested;
+
+    // Les entites passives et les zones de detection ne recoivent pas de gravite.
+    public virtual bool UsesGravity => false;
+
+    /// <summary>Desactive immediatement l'objet puis programme sa destruction.</summary>
+    public virtual void AutoDestruct()
+    {
+        if (_autoDestructRequested) return;
+        _autoDestructRequested = true;
+
+        if (_physicsManager != null) _physicsManager.Unregister(this);
+        _physicsManager = null;
+        gameObject.SetActive(false);
+        Destroy(gameObject);
+    }
 
     [Header("Entity Collider Settings")]
     [SerializeField, Min(0.001f)] private float _radius = 0.2f;
@@ -36,7 +52,7 @@ public abstract class AbstractEntity : MonoBehaviour
     
     protected bool DebugEnabled => enableDebug;
 
-    public float Radius
+    public virtual float Radius
     {
         get
         {
@@ -108,5 +124,10 @@ public abstract class AbstractEntity : MonoBehaviour
         Vector3 center = Application.isPlaying ? Position : transform.position;
         Gizmos.DrawWireSphere(center, Radius);
     }
-    
+
+
+    public void ChangeLayer(string layerName)
+    {
+        gameObject.layer = LayerMask.NameToLayer(layerName);
+    }
 }

@@ -152,6 +152,7 @@ GameObject:
   - component: {fileID: 3213069904573753648}
   - component: {fileID: 3483876371843576312}
   - component: {fileID: 391780869807300436}
+  - component: {fileID: 6858846447316099123}
   m_Layer: 5
   m_Name: SquishySlotsForCollection
   m_TagString: Untagged
@@ -261,7 +262,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 3213069904573753648}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 6858846447316099123}
+        m_TargetAssemblyTypeName: SuikaGameFonction, Assembly-CSharp
+        m_MethodName: SaveSquishyValueInCollection
+        m_Mode: 2
+        m_Arguments:
+          m_ObjectArgument: {fileID: 391780869807300436}
+          m_ObjectArgumentAssemblyTypeName: SquishySlot, Assembly-CSharp
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &391780869807300436
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -284,6 +297,32 @@ MonoBehaviour:
   currentSquishy: {fileID: 3483876371843576312}
   canBePlayed: 1
   canBeOnPodium: 0
+--- !u!114 &6858846447316099123
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1827729561024686958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  sceneName: GardenCollection
+  cameraPointName: CameraPoint
+  GrabbedEntityLayer: Grabbed
+  UngrabbedEntityLayer: Entity
+  CanOverrideZPosition: 0
+  ZPositionWhileGrabbed: 0
+  podiumManager: {fileID: 0}
+  minTimeToValidate: 1.5
+  gardenCatalogue:
+  - {fileID: 11400000, guid: 3644325ea6113f649b94c1195cf6895b, type: 2}
+  - {fileID: 11400000, guid: dcaff1317668c06418b09659c22ff2d0, type: 2}
+  - {fileID: 11400000, guid: ba795732929395347a70a0bc251cc07f, type: 2}
+  - {fileID: 11400000, guid: da06f8ceb66bb5b488a476ba0519f340, type: 2}
+  - {fileID: 11400000, guid: 74a479fea848a944ab8dbdca935cb107, type: 2}
 --- !u!1 &8012004327798731859
 GameObject:
   m_ObjectHideFlags: 0
@@ -419,3 +458,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   sceneName: 
   cameraPointName: 
+  GrabbedEntityLayer: Grabbed
+  UngrabbedEntityLayer: Entity
+  CanOverrideZPosition: 0
+  ZPositionWhileGrabbed: 0
+  podiumManager: {fileID: 0}
+  minTimeToValidate: 1.5
+  gardenCatalogue: []

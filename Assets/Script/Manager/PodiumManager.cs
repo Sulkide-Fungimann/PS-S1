@@ -32,7 +32,7 @@ public sealed class PodiumManager : MonoBehaviour
 
     private PodiumSlot[] slots;
 
-    public int CurrentPodiumToModifiy => CatalogueSaveSystem.CurrentPodiumToModifiy;
+    public int CurrentPodiumToModifiy => SaveSystem.CurrentPodiumToModifiy;
 
     private void Awake()
     {
@@ -43,14 +43,14 @@ public sealed class PodiumManager : MonoBehaviour
     {
         InitializeSlots();
         RebuildLookup();
-        CatalogueSaveSystem.EnsureLoaded();
-        CatalogueSaveSystem.Changed += RefreshPodium;
+        SaveSystem.EnsureLoaded();
+        SaveSystem.Changed += RefreshPodium;
         RefreshPodium();
     }
 
     private void OnDisable()
     {
-        CatalogueSaveSystem.Changed -= RefreshPodium;
+        SaveSystem.Changed -= RefreshPodium;
     }
 
     private void OnDestroy()
@@ -72,7 +72,7 @@ public sealed class PodiumManager : MonoBehaviour
 
     public void SetPodiumToModify(int podiumNumber)
     {
-        CatalogueSaveSystem.SetPodiumToModify(podiumNumber);
+        SaveSystem.SetPodiumToModify(podiumNumber);
     }
 
     [ContextMenu("Reset Podium State")]
@@ -84,8 +84,35 @@ public sealed class PodiumManager : MonoBehaviour
             return;
         }
 
-        CatalogueSaveSystem.ResetPodiumState();
+        SaveSystem.ResetPodiumState();
         RefreshPodium();
+    }
+
+
+    public void ResetPodiumByEntity(SoftBodyEntity entity)
+    {
+        if (!Application.isPlaying || entity == null)
+            return;
+
+        InitializeSlots();
+        Transform entityTransform = entity.transform;
+
+        for (int i = 0; i < slots.Length; i++)
+        {
+            PodiumSlot slot = slots[i];
+
+            if (slot == null || slot.Instance == null)
+                continue;
+
+            Transform instanceTransform = slot.Instance.transform;
+            if (entityTransform != instanceTransform
+                && !entityTransform.IsChildOf(instanceTransform)) continue;
+
+            SaveSystem.ResetPodiumSlot(i + 1);
+
+            RefreshPodium();
+            return;
+        }
     }
 
     public void RefreshPodium()
@@ -99,13 +126,13 @@ public sealed class PodiumManager : MonoBehaviour
             if (slot == null)
                 continue;
 
-            string id = CatalogueSaveSystem.GetPodiumSquishyId(i + 1);
+            string id = SaveSystem.GetPodiumSquishyId(i + 1);
             GameObject prefab = null;
 
             if (!string.IsNullOrEmpty(id))
             {
                 if (squishysById.TryGetValue(id, out Squishy squishy) && squishy != null)
-                    prefab = squishy.SquishyPrefab;
+                    prefab = squishy.SquishyPrefabCollection;
 
                 if (prefab == null && slot.DisplayedId != id)
                     Debug.LogWarning($"PodiumManager : Squishy ou prefab introuvable pour la place {i + 1}. Verifie la liste Squishys.", this);

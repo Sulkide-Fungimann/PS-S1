@@ -8,7 +8,8 @@ public sealed class Squishy : ScriptableObject
     public Sprite iconLocked;
     public Sprite iconUnlocked;
     [Range(1, 3)] public int RarityLevel = 1;
-    public GameObject SquishyPrefab;
+    public GameObject SquishyPrefabCollection;
+    public GameObject SquishyPrefabGarden;
 
     public string SaveId
     {

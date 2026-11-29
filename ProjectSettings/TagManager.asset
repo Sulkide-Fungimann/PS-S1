@@ -15,8 +15,8 @@ TagManager:
   - Entity
   - OnScreenEntity
   - OutScreenEntity
-  - 
-  - 
+  - Grabbed
+  - IgnoreGrabbed
   - 
   - 
   - 

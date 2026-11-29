@@ -6,6 +6,7 @@ using UnityEngine;
 public class PhysicsManager : MonoBehaviour
 {
     private static PhysicsManager _instance;
+    private bool _autoDestructRequested;
     public static PhysicsManager Instance
     {
         get
@@ -113,7 +114,7 @@ public class PhysicsManager : MonoBehaviour
     private readonly List<SoftBodyEntity> _softBodyEntities = new List<SoftBodyEntity>(8);
     private readonly List<DetectionEntity> _allDetectionEntitiesRegistered = new List<DetectionEntity>();
     private readonly List<DetectionEntity> _detectionEntities = new List<DetectionEntity>(16);
-    private readonly List<MonoBehaviour> _detectionCandidates = new List<MonoBehaviour>(128);
+    private readonly List<AbstractEntity> _detectionCandidates = new List<AbstractEntity>(128);
 
     private readonly SpatialHash3D _spatialHash = new SpatialHash3D(128);
     private Vector3[] _hashPositions = new Vector3[128];
@@ -134,17 +135,104 @@ public class PhysicsManager : MonoBehaviour
     {
         if (_instance != null && _instance != this)
         {
-            DestroyImmediate(gameObject);
+            enabled = false;
+            Destroy(gameObject);
+            return;
         }
         else
         {
             _instance = this;
         }
     }
+    
+    /// <summary>
+    /// Arrete ce manager et detruit ses entites soumises a la gravite.
+    /// A appeler avant d'activer le PhysicsManager de la scene suivante.
+    /// </summary>
+    public void AutoDestruct()
+    {
+        if (_autoDestructRequested) return;
+        ReleaseGravityEntities();
+        Destroy(gameObject);
+    }
+
+    private void OnDestroy()
+    {
+        // Couvre aussi un Destroy externe ou le dechargement de la scene.
+        ReleaseGravityEntities();
+    }
+
+    private void ReleaseGravityEntities()
+    {
+        if (_autoDestructRequested) return;
+        _autoDestructRequested = true;
+        enabled = false;
+        if (_instance == this) _instance = null;
+
+        // Les OnDisable/AutoDestruct peuvent modifier les listes d'inscription.
+        // Capturer toutes les cibles avant le premier callback.
+        var targets = new List<AbstractEntity>();
+        CollectGravityEntities(_allActiveEntitiesRegistered, targets);
+        CollectGravityEntities(_allSoftBodyEntitiesRegistered, targets);
+        CollectGravityEntities(_allPassiveEntitiesRegistered, targets);
+        CollectGravityEntities(_allDetectionEntitiesRegistered, targets);
+
+        for (int i = 0; i < targets.Count; i++)
+        {
+            AbstractEntity entity = targets[i];
+            if (entity == null) continue;
+            try
+            {
+                entity.AutoDestruct();
+            }
+            catch (Exception exception)
+            {
+                // Une surcharge en erreur ne doit pas interrompre les autres destructions.
+                Debug.LogException(exception, entity);
+            }
+        }
+
+        _allActiveEntitiesRegistered.Clear();
+        _allSoftBodyEntitiesRegistered.Clear();
+        _allPassiveEntitiesRegistered.Clear();
+        _allDetectionEntitiesRegistered.Clear();
+    }
+
+    private static void CollectGravityEntities<T>(List<T> entities, List<AbstractEntity> targets)
+        where T : AbstractEntity
+    {
+        for (int i = 0; i < entities.Count; i++)
+        {
+            T entity = entities[i];
+            if (entity != null && entity.UsesGravity) targets.Add(entity);
+        }
+    }
+
+    public void Register(AbstractEntity entity)
+    {
+        switch (entity)
+        {
+            case SoftBodyEntity soft: Register(soft); break;
+            case DetectionEntity detection: Register(detection); break;
+            case ActiveEntity active: Register(active); break;
+            case PassiveEntity passive: Register(passive); break;
+        }
+    }
+
+    public void Unregister(AbstractEntity entity)
+    {
+        switch (entity)
+        {
+            case SoftBodyEntity soft: Unregister(soft); break;
+            case DetectionEntity detection: Unregister(detection); break;
+            case ActiveEntity active: Unregister(active); break;
+            case PassiveEntity passive: Unregister(passive); break;
+        }
+    }
 
     public void Register(ActiveEntity entity)
     {
-        if (entity == null || _allActiveEntitiesRegistered.Contains(entity)) return;
+        if (_autoDestructRequested || entity == null || _allActiveEntitiesRegistered.Contains(entity)) return;
         
         _allActiveEntitiesRegistered.Add(entity);
     }
@@ -156,7 +244,7 @@ public class PhysicsManager : MonoBehaviour
 
     public void Register(PassiveEntity entity)
     {
-        if (entity == null || _allPassiveEntitiesRegistered.Contains(entity)) return;
+        if (_autoDestructRequested || entity == null || _allPassiveEntitiesRegistered.Contains(entity)) return;
         _allPassiveEntitiesRegistered.Add(entity);
     }
 
@@ -167,18 +255,24 @@ public class PhysicsManager : MonoBehaviour
     
     public void Register(SoftBodyEntity entity)
     {
-        if (entity == null || _allSoftBodyEntitiesRegistered.Contains(entity)) return;
+        if (_autoDestructRequested || entity == null || _allSoftBodyEntitiesRegistered.Contains(entity)) return;
         _allSoftBodyEntitiesRegistered.Add(entity);
+        if (softBodyGrabber != null)
+        {
+            if (softBodyGrabber.targets == null) softBodyGrabber.targets = new List<SoftBodyEntity>();
+            if (!softBodyGrabber.targets.Contains(entity)) softBodyGrabber.AddSoftBodyToList(entity);
+        }
     }
 
     public void Unregister(SoftBodyEntity entity)
     {
         _allSoftBodyEntitiesRegistered.Remove(entity);
+        if (softBodyGrabber != null && softBodyGrabber.targets != null) softBodyGrabber.targets.Remove(entity);
     }
 
     public void Register(DetectionEntity entity)
     {
-        if (entity == null || _allDetectionEntitiesRegistered.Contains(entity)) return;
+        if (_autoDestructRequested || entity == null || _allDetectionEntitiesRegistered.Contains(entity)) return;
         _allDetectionEntitiesRegistered.Add(entity);
     }
 
@@ -189,7 +283,7 @@ public class PhysicsManager : MonoBehaviour
 
     private void ProcessDetections()
     {
-        if (_allDetectionEntitiesRegistered.Count == 0) return;
+        if (_autoDestructRequested || _allDetectionEntitiesRegistered.Count == 0) return;
         _detectionEntities.Clear();
         _detectionCandidates.Clear();
         for (int i = 0; i < _allDetectionEntitiesRegistered.Count; i++)
@@ -204,9 +298,9 @@ public class PhysicsManager : MonoBehaviour
         AddDetectionCandidates(_allPassiveEntitiesRegistered);
         AddDetectionCandidates(_allSoftBodyEntitiesRegistered);
         
-        for (int i = 0; i < _detectionEntities.Count; i++)
+        for (int i = 0; !_autoDestructRequested && i < _detectionEntities.Count; i++)
             _detectionEntities[i].Evaluate(_detectionCandidates);
-        for (int i = 0; i < _detectionEntities.Count; i++)
+        for (int i = 0; !_autoDestructRequested && i < _detectionEntities.Count; i++)
         {
             DetectionEntity zone = _detectionEntities[i];
             if (zone != null && zone.isActiveAndEnabled) zone.DispatchEvents();
@@ -215,7 +309,7 @@ public class PhysicsManager : MonoBehaviour
         _detectionEntities.Clear();
     }
 
-    private void AddDetectionCandidates<T>(List<T> entities) where T : MonoBehaviour
+    private void AddDetectionCandidates<T>(List<T> entities) where T : AbstractEntity
     {
         for (int i = 0; i < entities.Count; i++)
         {
@@ -226,15 +320,16 @@ public class PhysicsManager : MonoBehaviour
 
     void FixedUpdate()
     {
+        if (_autoDestructRequested) return;
         _collisionPairs.Clear();
         _pendingContacts.Clear();
 
         int iterationCount = SolverIterations;
         float maxRadius = PrepareSimulationEntities();
+        PrepareSoftBodyEntities();
         int stepCount = GetAdaptiveSubstepCount();
         lastSubstepCount = stepCount;
         int entityCount = _simulationEntities.Count;
-        PrepareSoftBodyEntities();
         int softBodyCount = _softBodyEntities.Count;
         
         lastCellSize = entityCount > 0 ? (2f * maxRadius) : 0f;
@@ -280,8 +375,14 @@ public class PhysicsManager : MonoBehaviour
 
                 for (int i = 0; i < softBodyCount; i++)
                 {
-                    _softBodyEntities[i].SolveConstraints(dt);
-                    _softBodyEntities[i].SolveEnvironmentContacts();
+                    SoftBodyEntity soft = _softBodyEntities[i];
+                    soft.SolveConstraints(dt);
+                    if (soft.CollidesWithActives)
+                    {
+                        for (int j = 0; j < entityCount; j++)
+                            HandleSoftBodyActiveCollision(soft, _simulationEntities[j], dt);
+                    }
+                    soft.SolveEnvironmentContacts();
                 }
             }
 
@@ -313,6 +414,11 @@ public class PhysicsManager : MonoBehaviour
             minRadius = Mathf.Min(minRadius, entity.Radius);
             if (!entity.IsKinematic) maxSpeed = Mathf.Max(maxSpeed, entity.Velocity.magnitude);
         }
+        for (int i = 0; i < _softBodyEntities.Count; i++)
+        {
+            SoftBodyEntity soft = _softBodyEntities[i];
+            if (soft.CollidesWithActives) maxSpeed = Mathf.Max(maxSpeed, soft.GetMaximumParticleSpeed());
+        }
   
         float travel = (2f * maxSpeed + gravity.magnitude * Time.fixedDeltaTime) * Time.fixedDeltaTime;
         float allowedTravel = Mathf.Max(0.0001f, minRadius * maximumTravelPerRadius);
@@ -328,7 +434,7 @@ public class PhysicsManager : MonoBehaviour
         for (int i = 0; i < _allSoftBodyEntitiesRegistered.Count; i++)
         {
             SoftBodyEntity entity = _allSoftBodyEntitiesRegistered[i];
-            if (entity == null || !entity.isActiveAndEnabled) continue;
+            if (entity == null || !entity.isActiveAndEnabled || !entity.IsInitialized) continue;
             _softBodyEntities.Add(entity);
         }
     }
@@ -508,10 +614,41 @@ public class PhysicsManager : MonoBehaviour
         if (!nextEntity.IsKinematic) nextEntity.Velocity += velocityResponse2 * impulse;
     }
 
-    // Utilise le layer du GameObject portant chaque entite, sans Collider Unity requis.
-    private static bool CanLayersCollide(AbstractEntity first, AbstractEntity second)
+    private void HandleSoftBodyActiveCollision(SoftBodyEntity soft, ActiveEntity active, float dt)
     {
-        return !Physics.GetIgnoreLayerCollision(first.gameObject.layer, second.gameObject.layer);
+        if (!CanLayersCollide(soft, active)) return;
+        if (!soft.TryGetSphereContact(active.Position, active.Radius, out SoftBodyEntity.SurfaceContact contact)) return;
+
+        Vector3 normal = contact.Normal;
+        float softInverseMass = soft.GetSurfaceInverseMass(contact);
+        float activeInverseMass = active.IsKinematic ? 0f : 1f / active.Mass;
+        Vector3 activePositionResponse = FreeAxes(normal, active.PositionConstraint) * activeInverseMass;
+        float positionResponse = softInverseMass + Vector3.Dot(normal, activePositionResponse);
+        if (positionResponse > 0.000001f && contact.Penetration > 0f)
+        {
+            float correction = contact.Penetration / positionResponse;
+            if (!active.IsKinematic) active.Position += activePositionResponse * correction;
+            soft.ApplySurfaceCorrection(contact, -normal * correction);
+        }
+        RecordCollision(soft, active, contact.Point);
+
+        float relativeSpeed = Vector3.Dot(active.Velocity - soft.GetSurfaceVelocity(contact), normal);
+        if (relativeSpeed >= 0f) return;
+        Vector3 activeVelocityResponse = FreeAxes(normal, active.VelocityConstraint) * activeInverseMass;
+        float velocityResponse = softInverseMass + Vector3.Dot(normal, activeVelocityResponse);
+        if (velocityResponse <= 0.000001f) return;
+        float bounce = -relativeSpeed < BounceThreshold ? 0f : Mathf.Clamp01(restitution);
+        float impulse = -(1f + bounce) * relativeSpeed / velocityResponse;
+        if (!active.IsKinematic) active.Velocity += activeVelocityResponse * impulse;
+        soft.ApplySurfaceImpulse(contact, -normal * impulse, dt);
+    }
+
+    // Point unique de filtrage, utilise aussi par les DetectionEntity.
+    // Le layer est celui du GameObject portant le script, sans Collider Unity.
+    public static bool CanLayersCollide(AbstractEntity first, AbstractEntity second)
+    {
+        return first != null && second != null && first != second
+            && !Physics.GetIgnoreLayerCollision(first.gameObject.layer, second.gameObject.layer);
     }
 
     private static Vector3 FreeAxes(Vector3 value, ActiveEntity.Constrain constraint)
@@ -537,11 +674,11 @@ public class PhysicsManager : MonoBehaviour
 
     private void DispatchCollisions()
     {
-        for (int i = 0; i < _pendingContacts.Count; i++)
+        for (int i = 0; !_autoDestructRequested && i < _pendingContacts.Count; i++)
         {
             CollisionContact contact = _pendingContacts[i];
             NotifyCollision(contact.First, contact.Second, contact.Point);
-            NotifyCollision(contact.Second, contact.First, contact.Point);
+            if (!_autoDestructRequested) NotifyCollision(contact.Second, contact.First, contact.Point);
         }
 
         _pendingContacts.Clear();
@@ -617,12 +754,12 @@ public class PhysicsManager : MonoBehaviour
         }
     }
 
-    internal Vector3 ResolveSoftBodyMotion(Vector3 from, Vector3 target, Vector3 velocity,
-        float radius, bool withWorld, bool withPassives)
+    internal Vector3 ResolveSoftBodyMotion(SoftBodyEntity soft, Vector3 from, Vector3 target, Vector3 velocity,
+        float radius, bool withWorld, bool withPassives, bool recordContacts = false)
     {
         if (!withWorld && !withPassives) return target;
         Vector3 position = from;
-        ProjectSoftBodyOverlaps(ref position, velocity, radius, withWorld, withPassives);
+        ProjectSoftBodyOverlaps(soft, ref position, velocity, radius, withWorld, withPassives, recordContacts);
         Vector3 remaining = target - position;
 
         if (withPassives)
@@ -631,20 +768,25 @@ public class PhysicsManager : MonoBehaviour
             {
                 float firstFraction = 1f;
                 Vector3 firstNormal = Vector3.zero;
+                Vector3 firstPoint = Vector3.zero;
+                PassiveEntity firstPassive = null;
                 bool found = false;
                 for (int i = 0; i < _allPassiveEntitiesRegistered.Count; i++)
                 {
                     PassiveEntity passive = _allPassiveEntitiesRegistered[i];
-                    if (passive == null || !passive.isActiveAndEnabled) continue;
+                    if (passive == null || !passive.isActiveAndEnabled || !CanLayersCollide(soft, passive)) continue;
                     if (!SweepSoftBodyParticle(passive, position, remaining, radius,
-                        out float fraction, out Vector3 normal) || fraction > firstFraction) continue;
+                        out float fraction, out Vector3 normal, out Vector3 point) || fraction > firstFraction) continue;
                     firstFraction = fraction;
                     firstNormal = normal;
+                    firstPoint = point;
+                    firstPassive = passive;
                     found = true;
                 }
 
                 position += remaining * firstFraction;
                 if (!found) { remaining = Vector3.zero; break; }
+                if (recordContacts) RecordCollision(soft, firstPassive, firstPoint);
                 remaining *= 1f - firstFraction;
                 float inward = Vector3.Dot(remaining, firstNormal);
                 if (inward < 0f) remaining -= firstNormal * inward;
@@ -653,11 +795,12 @@ public class PhysicsManager : MonoBehaviour
         }
         else position = target;
 
-        ProjectSoftBodyOverlaps(ref position, velocity, radius, withWorld, withPassives);
+        ProjectSoftBodyOverlaps(soft, ref position, velocity, radius, withWorld, withPassives, recordContacts);
         return position;
     }
 
-    private void ProjectSoftBodyOverlaps(ref Vector3 position, Vector3 velocity, float radius, bool withWorld, bool withPassives)
+    private void ProjectSoftBodyOverlaps(SoftBodyEntity soft, ref Vector3 position, Vector3 velocity,
+        float radius, bool withWorld, bool withPassives, bool recordContacts)
     {
 
         for (int pass = 0; pass < 4; pass++)
@@ -668,10 +811,13 @@ public class PhysicsManager : MonoBehaviour
                 for (int i = 0; i < _allPassiveEntitiesRegistered.Count; i++)
                 {
                     PassiveEntity passive = _allPassiveEntitiesRegistered[i];
-                    if (passive == null || !passive.isActiveAndEnabled) continue;
+                    if (passive == null || !passive.isActiveAndEnabled || !CanLayersCollide(soft, passive)) continue;
                     if (passive.TryGetContact(position, radius, velocity, Vector3.one,
-                        out Vector3 normal, out float depth, out _) && depth > 0f)
-                        position += normal * (depth + SoftBodyContactSkin);
+                        out Vector3 normal, out float depth, out Vector3 point))
+                    {
+                        if (depth > 0f) position += normal * (depth + SoftBodyContactSkin);
+                        if (recordContacts) RecordCollision(soft, passive, point);
+                    }
                 }
             }
             if (withWorld) position = ProjectSoftBodyPoint(position, radius);
@@ -679,17 +825,19 @@ public class PhysicsManager : MonoBehaviour
         }
     }
 
-    private static bool SweepSoftBodyParticle(PassiveEntity passive, Vector3 from, Vector3 movement, float radius, out float fraction, out Vector3 normal)
+    private static bool SweepSoftBodyParticle(PassiveEntity passive, Vector3 from, Vector3 movement,
+        float radius, out float fraction, out Vector3 normal, out Vector3 point)
     {
         fraction = 0f;
         normal = Vector3.zero;
+        point = Vector3.zero;
         float travel = movement.magnitude;
         if (travel <= 0.000001f) return false;
         
         for (int iteration = 0; iteration < 20; iteration++)
         {
             float extraRadius = travel * (1f - fraction) + SoftBodyContactSkin;
-            if (!passive.TryGetContact(from + movement * fraction, radius + extraRadius, movement, Vector3.one, out normal, out float depth, out _)) return false;
+            if (!passive.TryGetContact(from + movement * fraction, radius + extraRadius, movement, Vector3.one, out normal, out float depth, out point)) return false;
 
             float gap = extraRadius - depth;
             float approach = -Vector3.Dot(movement, normal);
@@ -703,15 +851,17 @@ public class PhysicsManager : MonoBehaviour
         return true;
     }
 
-    internal void ClipSoftBodyPassiveVelocity(Vector3 position, ref Vector3 velocity, float radius)
+    internal void ClipSoftBodyPassiveVelocity(SoftBodyEntity soft, Vector3 position, ref Vector3 velocity,
+        float radius, bool recordContacts = false)
     {
         for (int pass = 0; pass < 2; pass++)
         {
             for (int i = 0; i < _allPassiveEntitiesRegistered.Count; i++)
             {
                 PassiveEntity passive = _allPassiveEntitiesRegistered[i];
-                if (passive == null || !passive.isActiveAndEnabled) continue;
-                if (!passive.TryGetContact(position, radius + SoftBodyContactSkin * 2f, velocity, Vector3.one, out Vector3 normal, out _, out _)) continue;
+                if (passive == null || !passive.isActiveAndEnabled || !CanLayersCollide(soft, passive)) continue;
+                if (!passive.TryGetContact(position, radius + SoftBodyContactSkin * 2f, velocity, Vector3.one, out Vector3 normal, out _, out Vector3 point)) continue;
+                if (recordContacts) RecordCollision(soft, passive, point);
                 float inward = Vector3.Dot(velocity, normal);
                 if (inward < 0f) velocity -= normal * inward;
             }
