@@ -51,6 +51,7 @@ public class LootManager : MonoBehaviour
     
     public List<TMP_Text> SquishyNameTexts = new List<TMP_Text>();
     public Button NextLootButton;
+    public List<TMP_Text> NextLootButtonTexts = new List<TMP_Text>();
 
     public List<GameObject> AnimationStepButtonTrigger;
 

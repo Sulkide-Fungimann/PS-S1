@@ -1,12 +1,15 @@
+using System;
 using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
+using UnityEngine.UI;
 
 public class AbstractAnimation : MonoBehaviour
 {
     [Header("Assets")] 
     public GameObject animationPrefab;
     public Transform spawnPoint;
+    public Button triggerButton;
     
     
     [Header("Runtime")] 
@@ -18,7 +21,16 @@ public class AbstractAnimation : MonoBehaviour
     private Animation _animation;
 
     private bool isAnimating;
-    
+
+
+    private void Awake()
+    {
+
+        if (spawnPoint == null)
+        {
+            spawnPoint = transform;
+        }
+    }
 
 
     public void LaunchAnimation(GameObject model, AnimationClip animationClip, bool waitForPreviousAnimationToComplete)

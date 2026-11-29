@@ -110,8 +110,6 @@ public class SuikaGameFonction : MonoBehaviour
         {
             return;
         }   
-        
-        
 
         if (string.IsNullOrEmpty(sceneName))
         {
@@ -119,8 +117,10 @@ public class SuikaGameFonction : MonoBehaviour
         }
         
         if (_unclockPhysics) currentPhysicsManager.AutoDestruct();
-        
+        int index = SceneManager.GetSceneByName(sceneName).buildIndex;
         currentCameraTravel.TravelTo(sceneName, cameraPointName);
+        
+        BackgroundManager.Instance.ChangeBackgroundColor(index, 2);
     }
 
     public void SetFavoritStateByButton()
