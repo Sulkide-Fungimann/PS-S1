@@ -53,7 +53,7 @@ public class LootManager : MonoBehaviour
     public Button NextLootButton;
     public List<TMP_Text> NextLootButtonTexts = new List<TMP_Text>();
 
-    public List<GameObject> AnimationStepButtonTrigger;
+    public List<Button> AnimationStepButtonTrigger;
 
     [Header("Animations")]
     
@@ -73,10 +73,37 @@ public class LootManager : MonoBehaviour
         set
         {
             currentAnimationStep = value;
-            
-            if(value == 0) return;
+
+            if (value == 0)
+            {
+                foreach (Button button in AnimationStepButtonTrigger)
+                {
+                    button.gameObject.SetActive(false);
+                }
+
+                foreach (AnimationStep anim in animationSteps)
+                {
+                    anim.abstractAnimation.StopAnimation();
+                }
+                
+                AnimationStepButtonTrigger[0].gameObject.SetActive(true);
+                
+                return;
+            }
 
             animationSteps[value-1].LaunchAnimation(0, 0, false);
+            
+            foreach (Button button in AnimationStepButtonTrigger)
+            {
+                button.gameObject.SetActive(false);
+            }
+
+            if (value < AnimationStepButtonTrigger.Count)
+            {
+                AnimationStepButtonTrigger[value].gameObject.SetActive(true);
+            }
+            
+            
         }
     }
     
@@ -128,6 +155,12 @@ public class LootManager : MonoBehaviour
     {
         CurrentScore = SaveSystem.CurrentScore;
         CurrentToken = SaveSystem.CurrentToken;
+        
+        foreach (AnimationStep animationStep in animationSteps)
+        {
+            AnimationStepButtonTrigger.Add(animationStep.abstractAnimation.triggerButton);
+        }
+        
         SetAnimationStep(0);
     }
 

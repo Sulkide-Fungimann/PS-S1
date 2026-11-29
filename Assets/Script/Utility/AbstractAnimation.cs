@@ -38,7 +38,7 @@ public class AbstractAnimation : MonoBehaviour
 
         if (!waitForPreviousAnimationToComplete)
         {
-            ResetAnimation(currentAnimationPrefab);
+            StopAnimation(currentAnimationPrefab);
         }
         else
         {
@@ -86,7 +86,7 @@ public class AbstractAnimation : MonoBehaviour
         
         yield return new WaitForSeconds(timer);
         
-        ResetAnimation(model);
+        StopAnimation(model);
     }
 
     public IEnumerator WaitForAnimationToFinish()
@@ -94,7 +94,7 @@ public class AbstractAnimation : MonoBehaviour
         yield return new WaitUntil(() => !isAnimating);
     }
 
-    private void ResetAnimation(GameObject model)
+    public void StopAnimation(GameObject model = null)
     {
         if (!isAnimating) return;
         
@@ -105,8 +105,20 @@ public class AbstractAnimation : MonoBehaviour
         _animation =  null;
         _parent = null;
         currentAnimationPrefab = null;
+
+        if (model)
+        {
+            Destroy(model);
+            return;
+        }
         
-        Destroy(model);
+        if (!model && currentAnimationPrefab)
+        {
+            Destroy(currentAnimationPrefab);
+            return;
+        }
+        
+        
     }
     
     

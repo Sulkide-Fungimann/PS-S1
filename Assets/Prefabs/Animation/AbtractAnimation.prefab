@@ -167,6 +167,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: '::'
   animationPrefab: {fileID: 1917802143657635613, guid: adb115cc240167a408b73a0cc54d7268, type: 3}
   spawnPoint: {fileID: 8602135515237956220}
+  triggerButton: {fileID: 7814611792504966914}
   currentModel: {fileID: 0}
   currentAnimationPrefab: {fileID: 0}
   currentAnimationClip: {fileID: 0}

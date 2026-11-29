@@ -1,0 +1,21 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: b16029356f014944c9414c15c40c5a33, type: 3}
+  m_Name: Clione 3
+  m_EditorClassIdentifier: Assembly-CSharp::Squishy
+  saveId: 4cb2d99e0007f02478fe0826c9370deb
+  SquishyName: Clione
+  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  RarityLevel: 3
+  SquishyPrefabCollection: {fileID: 3040693267928916011, guid: a2894d019e6306247aac87de9390dea5, type: 3}
+  SquishyPrefabGarden: {fileID: 3040693267928916011, guid: a2894d019e6306247aac87de9390dea5, type: 3}

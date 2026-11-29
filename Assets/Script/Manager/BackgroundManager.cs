@@ -101,11 +101,13 @@ public class BackgroundManager : MonoBehaviour
 
     public void ChangeBackgroundColor(int indexScene, float transistionTime)
     {
-        Color newColor = backgroundSettings[indexScene].backgroundColor;
+
         
+        Color newColor = backgroundSettings[indexScene].backgroundColor;
         
         foreach (Image pattern in backgroundPatternImages)
         {
+    
             pattern.color = newColor;
         }
         

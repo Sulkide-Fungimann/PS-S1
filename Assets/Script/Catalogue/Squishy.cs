@@ -7,7 +7,7 @@ public sealed class Squishy : ScriptableObject
     [InspectorName("Name")] public string SquishyName;
     public Sprite iconLocked;
     public Sprite iconUnlocked;
-    [Range(1, 3)] public int RarityLevel = 1;
+    [Range(1, 4)] public int RarityLevel = 1;
     public GameObject SquishyPrefabCollection;
     public GameObject SquishyPrefabGarden;
 
@@ -24,7 +24,7 @@ public sealed class Squishy : ScriptableObject
 
     private void OnValidate()
     {
-        RarityLevel = Mathf.Clamp(RarityLevel, 1, 3);
+        RarityLevel = Mathf.Clamp(RarityLevel, 1, 4);
 #if UNITY_EDITOR
         UnityEditor.EditorApplication.delayCall -= SynchronizeSaveId;
         UnityEditor.EditorApplication.delayCall += SynchronizeSaveId;

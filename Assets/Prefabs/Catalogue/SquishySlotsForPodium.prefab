@@ -1,5 +1,80 @@
 %YAML 1.1
 %TAG !u! tag:unity3d.com,2011:
+--- !u!1 &968952580147305297
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 6682439074350928204}
+  - component: {fileID: 4991457908653709615}
+  - component: {fileID: 2183996128162911388}
+  m_Layer: 5
+  m_Name: SquyshyImage
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!224 &6682439074350928204
+RectTransform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 968952580147305297}
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: 0, z: 0}
+  m_LocalScale: {x: 0.65, y: 0.65, z: 0.65}
+  m_ConstrainProportionsScale: 1
+  m_Children: []
+  m_Father: {fileID: 8348840736750960663}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+  m_AnchorMin: {x: 0.5, y: 0.5}
+  m_AnchorMax: {x: 0.5, y: 0.5}
+  m_AnchoredPosition: {x: 0, y: 0}
+  m_SizeDelta: {x: 419.53, y: 419.53}
+  m_Pivot: {x: 0.5, y: 0.5}
+--- !u!222 &4991457908653709615
+CanvasRenderer:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 968952580147305297}
+  m_CullTransparentMesh: 1
+--- !u!114 &2183996128162911388
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 968952580147305297}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: fe87c0e1cc204ed48ad3b37840f39efc, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.Image
+  m_Material: {fileID: 0}
+  m_Color: {r: 1, g: 1, b: 1, a: 1}
+  m_RaycastTarget: 1
+  m_RaycastPadding: {x: 0, y: 0, z: 0, w: 0}
+  m_Maskable: 1
+  m_OnCullStateChanged:
+    m_PersistentCalls:
+      m_Calls: []
+  m_Sprite: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  m_Type: 0
+  m_PreserveAspect: 0
+  m_FillCenter: 1
+  m_FillMethod: 4
+  m_FillAmount: 1
+  m_FillClockwise: 1
+  m_FillOrigin: 0
+  m_UseSpriteMesh: 0
+  m_PixelsPerUnitMultiplier: 1
 --- !u!1 &1379431231333843159
 GameObject:
   m_ObjectHideFlags: 0
@@ -172,6 +247,7 @@ RectTransform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
+  - {fileID: 6682439074350928204}
   - {fileID: 7157767077230792442}
   - {fileID: 5479808569416540918}
   m_Father: {fileID: 0}
@@ -209,7 +285,7 @@ MonoBehaviour:
   m_OnCullStateChanged:
     m_PersistentCalls:
       m_Calls: []
-  m_Sprite: {fileID: 10905, guid: 0000000000000000f000000000000000, type: 0}
+  m_Sprite: {fileID: 21300000, guid: 42684430c6c6bf1408e7fa2f6e0a643c, type: 3}
   m_Type: 1
   m_PreserveAspect: 0
   m_FillCenter: 1
@@ -290,7 +366,7 @@ MonoBehaviour:
   squishy: {fileID: 0}
   isLocked: 1
   isFavorit: 0
-  squishyImage: {fileID: 3213069904573753648}
+  squishyImage: {fileID: 2183996128162911388}
   nameText: {fileID: 7195657801859556218}
   favoritImage: {fileID: 2625632307066511558}
   favoritButton: {fileID: 8905871072956859479}
@@ -311,6 +387,33 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   sceneName: Display
   cameraPointName: CameraPoint
+  GrabbedEntityLayer: Grabbed
+  UngrabbedEntityLayer: Entity
+  CanOverrideZPosition: 0
+  ZPositionWhileGrabbed: 0
+  podiumManager: {fileID: 0}
+  minTimeToValidate: 1.5
+  gardenCatalogue:
+  - {fileID: 11400000, guid: 14a9458ae4b0aad4bae7fcdc2d78781d, type: 2}
+  - {fileID: 11400000, guid: 4827c176c51e85f45b8860955c787cbc, type: 2}
+  - {fileID: 11400000, guid: f6333c0ea2a068143b0778e8909cad53, type: 2}
+  - {fileID: 11400000, guid: 36cdab371519d9e4c9d4baa735a31f02, type: 2}
+  - {fileID: 11400000, guid: b99e18aae2eb9174a9bfefdb3dd5990b, type: 2}
+  - {fileID: 11400000, guid: 3f7e9426e930651419a27c352e2cdd5e, type: 2}
+  - {fileID: 11400000, guid: 4cb2d99e0007f02478fe0826c9370deb, type: 2}
+  - {fileID: 11400000, guid: bd4e03b679107cd4f8527abc89a0d9a0, type: 2}
+  - {fileID: 11400000, guid: 0586494b2d62b874d9c96878daae7792, type: 2}
+  - {fileID: 11400000, guid: 5353007f1bf02f2458f6a2493591ef08, type: 2}
+  - {fileID: 11400000, guid: 7d17b61257a4034458bf383d680da807, type: 2}
+  - {fileID: 11400000, guid: 0fa2c17d45120e942b7c526a4f9c5373, type: 2}
+  - {fileID: 11400000, guid: 7d01b9eee2c37f849bd6a654718f133c, type: 2}
+  - {fileID: 11400000, guid: 6db1d6e244f85a64993d4e03ac825b3b, type: 2}
+  - {fileID: 11400000, guid: f33956fbdfb5d2342bcb83039264c307, type: 2}
+  - {fileID: 11400000, guid: 6fc867f4f0260684fbd51f5a22ee2534, type: 2}
+  - {fileID: 11400000, guid: a7f1dd72c141eeb41b541970a954e0fb, type: 2}
+  - {fileID: 11400000, guid: 46612313ea126974aab84faacb4bd4ab, type: 2}
+  - {fileID: 11400000, guid: 394b115a5d73be142993ceda35747e50, type: 2}
+  - {fileID: 11400000, guid: 71347ce3679dfd142a57e6d55f60f996, type: 2}
 --- !u!1 &8012004327798731859
 GameObject:
   m_ObjectHideFlags: 0
@@ -446,3 +549,10 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   sceneName: 
   cameraPointName: 
+  GrabbedEntityLayer: Grabbed
+  UngrabbedEntityLayer: Entity
+  CanOverrideZPosition: 0
+  ZPositionWhileGrabbed: 0
+  podiumManager: {fileID: 0}
+  minTimeToValidate: 1.5
+  gardenCatalogue: []

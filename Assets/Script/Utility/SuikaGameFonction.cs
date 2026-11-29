@@ -117,10 +117,13 @@ public class SuikaGameFonction : MonoBehaviour
         }
         
         if (_unclockPhysics) currentPhysicsManager.AutoDestruct();
-        int index = SceneManager.GetSceneByName(sceneName).buildIndex;
-        currentCameraTravel.TravelTo(sceneName, cameraPointName);
+        int index = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + sceneName +".unity");
+       
         
         BackgroundManager.Instance.ChangeBackgroundColor(index, 2);
+        currentCameraTravel.TravelTo(sceneName, cameraPointName);
+        
+        
     }
 
     public void SetFavoritStateByButton()
