@@ -9401,7 +9401,7 @@ MonoBehaviour:
   nextTokenThreshold: 0
   isTokenProgressComplete: 0
   UseGameTimer: 1
-  GameDuration: 45
+  GameDuration: 120
   TimerSlider: {fileID: 458410552}
   remainingGameTime: 0
   UseLifeSystem: 0
