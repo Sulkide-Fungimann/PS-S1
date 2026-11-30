@@ -142,18 +142,19 @@ public class SuikaGameFonction : MonoBehaviour
 
     public void PauseGame(bool value)
     {
-        if (value)
-        {
-            pauseMenuRef.SetActive(true);
+        SetPause(value);
+    }
 
 
-        
-            
-        }
-        else
-        {
-            pauseMenuRef.SetActive(false);
-        }
+    public void SetPause(bool value)
+    {
+
+        if (currentSuikaManager == null) currentSuikaManager = SuikaManager.Instance;
+        if (currentPhysicsManager == null) currentPhysicsManager = PhysicsManager.Instance;
+
+        if (currentSuikaManager != null) currentSuikaManager.SetPause(value);
+        if (currentPhysicsManager != null) currentPhysicsManager.SetPause(value);
+        if (pauseMenuRef != null) pauseMenuRef.SetActive(value);
     }
 
     public void SetFavoritStateByButton()
@@ -343,7 +344,16 @@ public class SuikaGameFonction : MonoBehaviour
 
     private IEnumerator WaitForValidation()
     {
-        yield return new WaitForSeconds(minTimeToValidate);
+        float elapsed = 0f;
+        while (true)
+        {
+            yield return null;
+            if (_currentSoftBodyEntity == null) yield break;
+            if ((currentPhysicsManager != null && currentPhysicsManager.IsPaused)
+                || (currentSuikaManager != null && currentSuikaManager.IsPaused)) continue;
+            elapsed += Time.deltaTime;
+            if (elapsed >= Mathf.Max(0f, minTimeToValidate)) break;
+        }
 
         if (_currentSoftBodyEntity)
         {

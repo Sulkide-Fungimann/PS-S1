@@ -1,8 +1,6 @@
 using UnityEngine;
 using UnityEngine.Rendering;
 
-// A placer sur un enfant visuel du SoftBodyEntity, avec un MeshFilter et un MeshRenderer.
-// Chaque sommet visuel suit quatre particules, avec des poids calcules une seule fois.
 [DisallowMultipleComponent]
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class SoftBodySkin : MonoBehaviour
@@ -34,16 +32,13 @@ public class SoftBodySkin : MonoBehaviour
         if (body == null) body = GetComponentInParent<SoftBodyEntity>();
         if (body == null || body.transform == transform || !transform.IsChildOf(body.transform))
         {
-            Debug.LogError(name + " : SoftBodySkin doit etre sur un enfant visuel du SoftBodyEntity.", this);
             return;
         }
         if (!body.AttachSkin(this))
         {
-            Debug.LogError(name + " : un seul SoftBodySkin actif est accepte par SoftBodyEntity.", this);
             return;
         }
         _attachedBody = body;
-        // Si le parent n'a pas encore execute Awake, son ResetSimulation fera la liaison.
         if (_attachedBody.IsInitialized) Rebind();
     }
 
@@ -57,14 +52,12 @@ public class SoftBodySkin : MonoBehaviour
         _sourceMesh = _filter.sharedMesh;
         if (_sourceMesh == null || !_sourceMesh.isReadable)
         {
-            Debug.LogError(name + " : fournir un mesh lisible (Read/Write Enabled dans ses reglages d'import).", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
         for (int submesh = 0; submesh < _sourceMesh.subMeshCount; submesh++)
         {
             if (_sourceMesh.GetTopology(submesh) == MeshTopology.Triangles) continue;
-            Debug.LogError(name + " : le mesh visuel doit contenir uniquement des triangles.", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
@@ -73,7 +66,6 @@ public class SoftBodySkin : MonoBehaviour
         _triangles = _sourceMesh.triangles;
         if (sourceVertices.Length == 0 || _triangles.Length == 0)
         {
-            Debug.LogError(name + " : le mesh visuel est vide.", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
@@ -86,14 +78,10 @@ public class SoftBodySkin : MonoBehaviour
         }
         if (outsideVertexCount > 0)
         {
-            Debug.LogError(name + " : " + outsideVertexCount
-                + " sommets sortent de la cage. Agrandir Size sur le parent ou reduire/recentrer l'enfant,"
-                + " puis utiliser Reset simulation sur le parent.", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
-
-        // Clone prive : l'asset importe et les autres instances restent intacts.
+        
         _deformedMesh = Instantiate(_sourceMesh);
         _deformedMesh.name = _sourceMesh.name + " - Soft body instance";
         _deformedMesh.MarkDynamic();
@@ -131,7 +119,6 @@ public class SoftBodySkin : MonoBehaviour
         hitDistance = float.PositiveInfinity;
         hitPoint = Vector3.zero;
         if (!IsBound || _attachedBody == null) return false;
-        // Lire la pose physique actuelle, meme si FixedUpdate n'a pas encore rafraichi le rendu.
         UpdateWorldVertices();
         Vector3 direction = ray.direction.normalized;
         for (int i = 0; i < _triangles.Length; i += 3)

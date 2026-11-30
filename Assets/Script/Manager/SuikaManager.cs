@@ -164,6 +164,7 @@ public class SuikaManager : MonoBehaviour
     public float CurrentNextActionTimer => currentNextActionTimer;
     public bool IsGameRunning { get; private set; }
     public bool IsSpawning { get; private set; }
+    public bool IsPaused { get; private set; }
 
     private GatshaActions _currentActions;
     private int _currentActionIndex;
@@ -248,9 +249,15 @@ public class SuikaManager : MonoBehaviour
         _currentActions = null;
         _currentActionIndex = 0;
     }
+    
+    public void SetPause(bool value)
+    {
+        IsPaused = value;
+    }
 
     private void Update()
     {
+        if (IsPaused) return;
         UpdateDisplayedScore(Time.unscaledDeltaTime);
         if (!IsGameRunning || Time.deltaTime <= 0f) return;
         gameTime += Time.deltaTime;
@@ -336,8 +343,7 @@ public class SuikaManager : MonoBehaviour
         regenerationCooldownRemaining = 0f;
         regenerationProgress = 0f;
         StopGame();
-
-        // Avant SwitchSceneTo(), qui detruit les entites de la scene de jeu.
+        
         int[] ballCounts = GetBallCountsOnScreen();
         if (!SaveSystem.SaveGameResults(currentScore, token, ballCounts))
         {
@@ -359,7 +365,7 @@ public class SuikaManager : MonoBehaviour
         else
             Debug.LogWarning("SuikaManager : camera absente, comptage de toutes les balles actives.", this);
 
-        // Parcours unique de la liste deja suivie par le manager, sans recherche de scene.
+
         foreach (GatshaBallEntity ball in _liveBalls)
         {
             if (ball == null || ball.IsInPool || !ball.gameObject.activeInHierarchy)
@@ -371,7 +377,7 @@ public class SuikaManager : MonoBehaviour
             {
                 GatshaBallState state = ballStates[index];
                 if (state == null) continue;
-                // Inclut une balle partiellement visible au bord de l'ecran.
+            
                 Bounds bounds = new Bounds(ball.transform.position, Vector3.one * state.Scale);
                 if (!GeometryUtility.TestPlanesAABB(_frustumPlanes, bounds)) continue;
             }
@@ -394,7 +400,7 @@ public class SuikaManager : MonoBehaviour
 
     private void AddScore(int points)
     {
-        if (points <= 0 || currentScore >= MaxScore) return;
+        if (IsPaused || points <= 0 || currentScore >= MaxScore) return;
         
         currentScore += Mathf.Min(points, MaxScore - currentScore);
         UpdateTokensFromScore();
@@ -526,7 +532,7 @@ public class SuikaManager : MonoBehaviour
 
     private void SetPlayerLife(int value)
     {
-        if (!UseLifeSystem || IsDefeated) return;
+        if (IsPaused || !UseLifeSystem || IsDefeated) return;
         value = Mathf.Clamp(value, 0, Mathf.Max(1, PlayerMaxLife));
         if (value == playerCurrentLife) return;
 
@@ -682,10 +688,9 @@ public class SuikaManager : MonoBehaviour
         float sideSign = fromLeft ? -1f : 1f;
 
 
-        if (!GatshaLaunchUtility.TryGetSpawnPosition(gameplayCamera, _frustumPlanes, false,
-            state.Radius, action.SpawnOffset.Sample(), out Vector3 start))
+        if (!GatshaLaunchUtility.TryGetSpawnPosition(gameplayCamera, _frustumPlanes, false, state.Radius, action.SpawnOffset.Sample(), out Vector3 start))
         {
-            Debug.LogError("La camera doit regarder le plan Z = 0, avec la gauche et la droite suivant X", this);
+
             return false;
         }
 
@@ -695,7 +700,7 @@ public class SuikaManager : MonoBehaviour
         
         if ((fromLeft ? apex.x <= start.x : apex.x >= start.x) || !GatshaLaunchUtility.TryGetLaunchVelocity(start, apex, physics.Gravity, physics.SubstepDeltaTime, out Vector3 velocity))
         {
-            Debug.LogError("Le point d'inertie doit etre au dessus de Y = 0, vers l'interieur de l'ecran, la gravite doit etre verticale et dirigee vers le bas", this);
+
             return false;
         }
 
@@ -842,6 +847,7 @@ public class SuikaManager : MonoBehaviour
     
     public GatshaBallEntity SpawnBall(int level, Vector3 position, Transform parent)
     {
+        if (IsPaused) return null;
         if (!TryGetValidBallState(level, out _)) return null;
         
 
@@ -877,7 +883,7 @@ public class SuikaManager : MonoBehaviour
 
     public bool TryMerge(GatshaBallEntity first, GatshaBallEntity second, Vector3 contactPoint)
     {
-        if (IsDefeated) return false;
+        if (IsPaused || IsDefeated) return false;
         if (first == null || second == null || first == second) return false;
         if (!first.CanMerge || !second.CanMerge) return false;
         if (first.Owner != this || second.Owner != this) return false;

@@ -969,8 +969,8 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
-  sceneName: 
-  cameraPointName: 
+  sceneName: MainMenu
+  cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
   UngrabbedEntityLayer: Entity
   CanOverrideZPosition: 0
@@ -1024,7 +1024,7 @@ MonoBehaviour:
       m_Calls:
       - m_Target: {fileID: 122278864}
         m_TargetAssemblyTypeName: SuikaGameFonction, Assembly-CSharp
-        m_MethodName: ResetScene
+        m_MethodName: SwitchSceneTo
         m_Mode: 1
         m_Arguments:
           m_ObjectArgument: {fileID: 0}
@@ -3485,9 +3485,9 @@ RectTransform:
   - {fileID: 1151387011}
   m_Father: {fileID: 1209439212}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 344.5, y: -568.4225}
   m_SizeDelta: {x: 531, y: 343}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &550508333
@@ -5494,7 +5494,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &946968101
 RectTransform:
   m_ObjectHideFlags: 0
@@ -5549,9 +5549,9 @@ RectTransform:
   - {fileID: 122278863}
   m_Father: {fileID: 1209439212}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 344.5, y: -1075.6774}
   m_SizeDelta: {x: 531, y: 343}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &979257981
@@ -6323,7 +6323,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1103922939}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1103922941}
+        m_TargetAssemblyTypeName: SuikaGameFonction, Assembly-CSharp
+        m_MethodName: PauseGame
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 1
+        m_CallState: 2
 --- !u!114 &1103922939
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -6374,7 +6386,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
-  pauseMenuRef: {fileID: 0}
+  pauseMenuRef: {fileID: 946968100}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -6419,7 +6431,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -43.50016, y: -23.749756}
-  m_SizeDelta: {x: 1668.5684, y: 2388}
+  m_SizeDelta: {x: 1366, y: 2530}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1141169286
 MonoBehaviour:
@@ -7733,9 +7745,9 @@ RectTransform:
   - {fileID: 328349134}
   m_Father: {fileID: 1209439212}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 344.5, y: -906.5924}
   m_SizeDelta: {x: 531, y: 343}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1001 &1279427475
@@ -8093,9 +8105,9 @@ RectTransform:
   - {fileID: 1907608755}
   m_Father: {fileID: 1209439212}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0, y: 0}
-  m_AnchorMax: {x: 0, y: 0}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 344.5, y: -737.50745}
   m_SizeDelta: {x: 531, y: 343}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!1 &1402017018
@@ -8402,7 +8414,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
-  pauseMenuRef: {fileID: 0}
+  pauseMenuRef: {fileID: 946968100}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -8455,7 +8467,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 1492047859}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 1492047857}
+        m_TargetAssemblyTypeName: SuikaGameFonction, Assembly-CSharp
+        m_MethodName: PauseGame
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &1492047859
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -9368,7 +9392,7 @@ MonoBehaviour:
   currentScore: 0
   DisplayedScoreSpeedToNewValue: 0.25
   displayedScore: 'Score : 00000'
-  BaseTokenStart: 500
+  BaseTokenStart: 300
   MultTokenStart: 1.5
   MultTokenStep: 100
   TokenSlider: {fileID: 11598838}
@@ -9377,7 +9401,7 @@ MonoBehaviour:
   nextTokenThreshold: 0
   isTokenProgressComplete: 0
   UseGameTimer: 1
-  GameDuration: 15
+  GameDuration: 45
   TimerSlider: {fileID: 458410552}
   remainingGameTime: 0
   UseLifeSystem: 0
@@ -9397,7 +9421,7 @@ MonoBehaviour:
   BaseEntity: {fileID: 7572488155919738768, guid: 1272269b41343d84caa237f64c4c89a2, type: 3}
   ballStates:
   - ModelPrefab: {fileID: 7576760175361645299, guid: ebf471023015fd74aae41d714566bc80, type: 3}
-    Score: 1500
+    Score: 10
     Scale: 1.48
     Mass: 1
   - ModelPrefab: {fileID: 8000728311025662238, guid: 16c8a4ac9eff4a64dad5c2264c39a866, type: 3}

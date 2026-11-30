@@ -80,7 +80,7 @@ public sealed class PodiumManager : MonoBehaviour
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("PodiumManager : lance le Play Mode pour reinitialiser le podium.", this);
+            Debug.LogWarning("podiumManager : lance le PlayMode pour reinitialise le podium", this);
             return;
         }
 
@@ -135,7 +135,7 @@ public sealed class PodiumManager : MonoBehaviour
                     prefab = squishy.SquishyPrefabCollection;
 
                 if (prefab == null && slot.DisplayedId != id)
-                    Debug.LogWarning($"PodiumManager : Squishy ou prefab introuvable pour la place {i + 1}. Verifie la liste Squishys.", this);
+                    Debug.LogWarning($"podiumManager : squyshy ou prefab introuvable pour la place {i + 1} erifie la liste Squishys", this);
             }
 
             if (slot.Position == null)
@@ -188,12 +188,7 @@ public sealed class PodiumManager : MonoBehaviour
 
             if (slot.EmptyButton != null)
                 slot.EmptyButton.onClick.AddListener(slot.ClickAction);
-
-            if (slot.Position == null || slot.EmptyButton == null)
-                Debug.LogWarning($"PodiumManager : renseigne Position et Empty Button pour la place {number}.", this);
-            else if (slot.Position == slot.EmptyButton.transform
-                || slot.Position.IsChildOf(slot.EmptyButton.transform))
-                Debug.LogError($"PodiumManager : pour la place {number}, Position ne doit pas etre le bouton ni un enfant du bouton.", this);
+            
         }
     }
 
@@ -210,13 +205,11 @@ public sealed class PodiumManager : MonoBehaviour
 
             if (string.IsNullOrWhiteSpace(id))
             {
-                Debug.LogWarning($"PodiumManager : identifiant absent pour {squishy.SquishyName}.", this);
                 continue;
             }
 
             if (squishysById.TryGetValue(id, out Squishy existing) && existing != squishy)
             {
-                Debug.LogError($"PodiumManager : identifiant duplique pour {squishy.SquishyName}.", this);
                 continue;
             }
 

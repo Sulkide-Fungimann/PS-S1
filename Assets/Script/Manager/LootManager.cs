@@ -199,7 +199,6 @@ public class LootManager : MonoBehaviour
     [ContextMenu("tirage test 01")]
     public void Reroll(int atStep)
     {
-        // Une revelation doit etre terminee et sauvegardee avant un autre tirage.
         if (awaitingReveal) return;
         if (currentToken <= 0 || !HasBallToDraw())
         {
@@ -244,12 +243,11 @@ public class LootManager : MonoBehaviour
 
         if (selectedSquishy == null) return;
 
-        // Une seule sauvegarde par tirage, meme si l'animation rappelle SetReveal(true).
         if (!revealSaved)
         {
             if (!SaveSystem.SaveLootReveal(selectedSquishy, currentToken))
             {
-                Debug.LogError("LootManager : revelation non sauvegardee. Rappeler SetReveal(true) pour reessayer.", this);
+                Debug.LogError("lootManager : revelation non sauvegarder Rappeler ''SetReveal(true)'' pour reessayer ", this);
                 return;
             }
             revealSaved = true;
@@ -379,7 +377,7 @@ public class LootManager : MonoBehaviour
         if (matchingCount == 0)
         {
             Debug.LogWarning(
-                $"Aucun Squishy disponible pour la rareté {selectedRarity}.",
+                $"Aucun Squishy disponible pour la rarety {selectedRarity}.",
                 this
             );
             return;

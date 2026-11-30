@@ -64,6 +64,7 @@ public class SoftBodyEntity : AbstractEntity
         get => _initialized ? SimulationBounds.center : transform.position;
         set
         {
+            if (_initialized && isActiveAndEnabled && _physicsManager != null && _physicsManager.IsPaused) return;
             Vector3 offset = value - Position;
             transform.position += offset;
             for (int i = 0; i < _positions.Length; i++)
@@ -122,10 +123,10 @@ public class SoftBodyEntity : AbstractEntity
     private float _grabPointZ;
     public bool IsGrabPointZLocked => IsGrabbed && _lockGrabPointZ;
     public Vector3 GrabPosition => IsGrabbed ? _grabTarget : Position;
-
-    // Contraindre uniquement la particule saisie, en coordonnees monde.
+    
     public void SetGrabPointZ(float worldZ)
     {
+        if (_physicsManager != null && _physicsManager.IsPaused) return;
         if (!IsGrabbed || float.IsNaN(worldZ) || float.IsInfinity(worldZ)) return;
         _grabPointZ = worldZ;
         _lockGrabPointZ = true;
@@ -158,7 +159,7 @@ public class SoftBodyEntity : AbstractEntity
         _meshFilter = GetComponent<MeshFilter>();
         if (_meshFilter == null || GetComponent<MeshRenderer>() == null)
         {
-            Debug.LogError(name + " : ajouter MeshFilter et MeshRenderer au GameObject du soft body.", this);
+            Debug.LogError(name + " : ajoute MeshFilter et MeshRenderer au GameObject du soft body", this);
             enabled = false;
             return;
         }
@@ -178,7 +179,7 @@ public class SoftBodyEntity : AbstractEntity
         _physicsManager = PhysicsManager.Instance;
         if (_physicsManager == null)
         {
-            Debug.LogError(name + " : aucun PhysicsManager trouve pour le soft body.", this);
+            Debug.LogError(name + " : aucun PhysicsManager trouve pour le soft body", this);
             enabled = false;
             return;
         }
@@ -328,7 +329,7 @@ public class SoftBodyEntity : AbstractEntity
                 collideWithWorld, collideWithPassives, true);
             if (i == _grabbedParticle) _grabTarget = _positions[i];
         }
-        // La profondeur imposee est prioritaire sur une correction de collision en Z.
+
         EnforceGrabPointZ();
     }
 
@@ -342,7 +343,6 @@ public class SoftBodyEntity : AbstractEntity
         {
             if (_inverseMasses[i] == 0f)
             {
-                // Un point tenu ou fixe peut toucher un passif sans etre deplace.
                 if (collideWithPassives)
                 {
                     Vector3 ignoredVelocity = Vector3.zero;
@@ -575,6 +575,7 @@ public class SoftBodyEntity : AbstractEntity
     {
         pointPosition = Vector3.zero;
         if (!_initialized || !isActiveAndEnabled || _physicsManager == null || IsGrabbed || particleIndex < 0 || particleIndex >= _positions.Length || (particleIndex == 0 && pinFirstPoint)) return false;
+        if (_physicsManager.IsPaused) return false;
 
         _grabbedParticle = particleIndex;
         _lockGrabPointZ = false;
@@ -588,14 +589,14 @@ public class SoftBodyEntity : AbstractEntity
     public Vector3 SetGrabTarget(Vector3 target)
     {
         if (!IsGrabbed) return target;
+        if (_physicsManager != null && _physicsManager.IsPaused) return _grabTarget;
         if (_lockGrabPointZ) target.z = _grabPointZ;
         if (_physicsManager != null)
         {
             if (collideWithPassives) _physicsManager.RefreshSoftBodyPassiveColliders();
             target = _physicsManager.ResolveSoftBodyMotion(this, _positions[_grabbedParticle], target, target - _positions[_grabbedParticle], ParticleRadius, collideWithWorld, collideWithPassives);
         }
-
-        // Le solveur de contacts peut modifier Z : reappliquer la contrainte.
+        
         if (_lockGrabPointZ) target.z = _grabPointZ;
         _grabTarget = target;
         _positions[_grabbedParticle] = target;
@@ -612,6 +613,8 @@ public class SoftBodyEntity : AbstractEntity
         _lockGrabPointZ = false;
         _grabbedParticle = -1;
         RefreshInverseMasses();
+
+        if (_physicsManager != null && _physicsManager.IsPaused) return;
         _velocities[index] = canceled || _inverseMasses[index] == 0f ? Vector3.zero : releaseVelocity;
         if (_physicsManager != null)
         {
@@ -757,10 +760,8 @@ public class SoftBodyEntity : AbstractEntity
 
     internal Vector3 EvaluateSkinBinding(SkinBinding binding)
     {
-        return _positions[binding.A] * binding.Weights.x
-            + _positions[binding.B] * binding.Weights.y
-            + _positions[binding.C] * binding.Weights.z
-            + _positions[binding.D] * binding.Weights.w;
+        return _positions[binding.A] * binding.Weights.x + _positions[binding.B] * binding.Weights.y + _positions[binding.C] * binding.Weights.z
+               + _positions[binding.D] * binding.Weights.w;
     }
 
     protected override void OnDrawGizmos()

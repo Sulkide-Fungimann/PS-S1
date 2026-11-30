@@ -977,7 +977,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
-  pauseMenuRef: {fileID: 0}
+  pauseMenuRef: {fileID: 1379417559}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -1030,7 +1030,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 404713408}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 404713406}
+        m_TargetAssemblyTypeName: SuikaGameFonction, Assembly-CSharp
+        m_MethodName: PauseGame
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 0
+        m_CallState: 2
 --- !u!114 &404713408
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -1988,7 +2000,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
-  pauseMenuRef: {fileID: 0}
+  pauseMenuRef: {fileID: 1379417559}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -2041,7 +2053,19 @@ MonoBehaviour:
   m_TargetGraphic: {fileID: 839708139}
   m_OnClick:
     m_PersistentCalls:
-      m_Calls: []
+      m_Calls:
+      - m_Target: {fileID: 839708137}
+        m_TargetAssemblyTypeName: SuikaGameFonction, Assembly-CSharp
+        m_MethodName: PauseGame
+        m_Mode: 6
+        m_Arguments:
+          m_ObjectArgument: {fileID: 0}
+          m_ObjectArgumentAssemblyTypeName: UnityEngine.Object, UnityEngine
+          m_IntArgument: 0
+          m_FloatArgument: 0
+          m_StringArgument: 
+          m_BoolArgument: 1
+        m_CallState: 2
 --- !u!114 &839708139
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -3926,7 +3950,7 @@ RectTransform:
   m_AnchorMin: {x: 0.5, y: 0.5}
   m_AnchorMax: {x: 0.5, y: 0.5}
   m_AnchoredPosition: {x: -43.50016, y: -23.749756}
-  m_SizeDelta: {x: 1668.5684, y: 2388}
+  m_SizeDelta: {x: 1668.5684, y: 2600.7}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1898528954
 MonoBehaviour:

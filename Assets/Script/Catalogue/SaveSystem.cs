@@ -34,14 +34,13 @@ public static class SaveSystem
     private static bool canWrite = true;
 
     public static event Action Changed;
-    public static string SaveFilePath => Path.Combine(Application.persistentDataPath, "catalogue.json");
+    public static string SaveFilePath => Path.Combine(Application.persistentDataPath, "Save.json");
     
     public static bool SaveGameResults(int score, int tokens)
     {
         return SaveGameResults(score, tokens, CurrentBallCounts);
     }
-
-    // Copie les quantites : les listes du gameplay et du loot ne modifient pas la sauvegarde.
+    
     public static bool SaveGameResults(int score, int tokens, int[] ballCounts)
     {
         EnsureLoaded();
@@ -79,8 +78,7 @@ public static class SaveSystem
         return SaveGameResults(0, 0, new int[data.currentBallCounts.Length]);
     }
 
-    // Le deblocage et les tokens restants sont ecrits ensemble a la revelation.
-    // Un Squishy deja obtenu conserve notamment son etat favori.
+
     public static bool SaveLootReveal(Squishy squishy, int remainingTokens)
     {
         if (squishy == null || string.IsNullOrWhiteSpace(squishy.SaveId))
@@ -278,8 +276,7 @@ public static class SaveSystem
                     existing.GardenSquishyId = "";
                     needsSave = true;
                 }
-
-                // Les anciennes sauvegardes n'avaient pas de quantites de balles.
+                
                 if (existing.Version < 4 || existing.currentBallCounts == null)
                 {
                     existing.currentBallCounts = Array.Empty<int>();

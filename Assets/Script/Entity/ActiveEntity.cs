@@ -87,6 +87,7 @@ public class ActiveEntity : AbstractEntity
         }
         set
         {
+            if (isActiveAndEnabled && _physicsManager != null && _physicsManager.IsPaused) return;
             _velocity = new Vector3(
                 VelocityConstraint.X ? 0 : value.x,
                 VelocityConstraint.Y ? 0 : value.y,
@@ -103,6 +104,7 @@ public class ActiveEntity : AbstractEntity
         }
         set
         {
+            if (isActiveAndEnabled && _physicsManager != null && _physicsManager.IsPaused) return;
             transform.position = new Vector3(
                 PositionConstraint.X ? transform.position.x : value.x,
                 PositionConstraint.Y ? transform.position.y : value.y,

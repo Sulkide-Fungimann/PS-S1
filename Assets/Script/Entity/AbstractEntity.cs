@@ -4,11 +4,8 @@ public abstract class AbstractEntity : MonoBehaviour
 {    
     protected PhysicsManager _physicsManager;
     private bool _autoDestructRequested;
-
-    // Les entites passives et les zones de detection ne recoivent pas de gravite.
     public virtual bool UsesGravity => false;
 
-    /// <summary>Desactive immediatement l'objet puis programme sa destruction.</summary>
     public virtual void AutoDestruct()
     {
         if (_autoDestructRequested) return;
@@ -84,14 +81,12 @@ public abstract class AbstractEntity : MonoBehaviour
 
         if (!sourceMesh || !sourceMaterial)
         {
-            Debug.LogError(name + " : il faut fournir un Mesh et un Renderer de base", this);
             return false;
         }
 
         Transform visualTransform = visualFilter.transform;
         if (visualRenderer.transform != visualTransform || (visualTransform != transform && !visualTransform.IsChildOf(transform)))
         {
-            Debug.LogError(name + " : les composant visuel doivent etre sur le meme objet de cette boule", this);
             return false;
         }
 
@@ -112,8 +107,6 @@ public abstract class AbstractEntity : MonoBehaviour
         {
             Debug.Log(name + " est rentrer en contacte avec  " + other.name + " au point : " + contactPoint);
         }
-        
- 
     }
 
     protected virtual void OnDrawGizmos()

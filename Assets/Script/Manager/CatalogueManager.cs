@@ -58,33 +58,33 @@ public sealed class CatalogueManager : MonoBehaviour
 
         if (content == null || linePrefab == null || squishySlotPrefab == null)
         {
-            Debug.LogError("CatalogueManager : renseigne Content, Line Prefab et Squishy Slot Prefab.", this);
+            Debug.LogError("catalogueManager : renseigne Content, Line Prefab et Squishy Slot Prefab", this);
             return;
         }
 
         if (linePrefab.GetComponent<RectTransform>() == null
             || linePrefab.GetComponent<HorizontalLayoutGroup>() == null)
         {
-            Debug.LogError("CatalogueManager : Line Prefab doit avoir un RectTransform et un HorizontalLayoutGroup sur sa racine.", this);
+            Debug.LogError("catalogueManager : Line Prefab doit avoir un RectTransform et un HorizontalLayoutGroup sur sa racine", this);
             return;
         }
 
         if (squishySlotPrefab.GetComponent<RectTransform>() == null
             || squishySlotPrefab.GetComponent<SquishySlot>() == null)
         {
-            Debug.LogError("CatalogueManager : Squishy Slot Prefab doit avoir un RectTransform et un SquishySlot sur sa racine.", this);
+            Debug.LogError("catalogueManager : Squishy Slot Prefab doit avoir un RectTransform et un SquishySlot sur sa racine", this);
             return;
         }
 
         if (linePrefab.transform.childCount != 0)
         {
-            Debug.LogError("CatalogueManager : Line Prefab doit etre vide, sans slots enfants.", this);
+            Debug.LogError("catalogueManager : Line Prefab doit etre vide, sans slots enfants", this);
             return;
         }
 
         if (content.childCount != 0)
         {
-            Debug.LogError("CatalogueManager : Content doit etre vide avant la generation.", this);
+            Debug.LogError("catalogueManager : Content doit etre vide avant la generation", this);
             return;
         }
 
@@ -97,7 +97,7 @@ public sealed class CatalogueManager : MonoBehaviour
         {
             if (entry == null || entry.Squishy == null)
             {
-                Debug.LogWarning("CatalogueManager : Squishy manquant, entree ignoree.", this);
+                Debug.LogWarning("catalogueManager : Squishy manquant, entree ignoree", this);
                 continue;
             }
 
@@ -106,7 +106,7 @@ public sealed class CatalogueManager : MonoBehaviour
 
             if (slotsBySquishy.ContainsKey(entry.Squishy))
             {
-                Debug.LogWarning($"CatalogueManager : Squishy deja present : {entry.Squishy.SquishyName}.", this);
+                Debug.LogWarning($"catalogueManager : Squishy deja present : {entry.Squishy.SquishyName}.", this);
                 continue;
             }
 
@@ -191,13 +191,13 @@ public sealed class CatalogueManager : MonoBehaviour
 
         if (locked)
         {
-            Debug.LogWarning("CatalogueManager : ce Squishy est verrouille.", this);
+            Debug.LogWarning("catalogueManager : ce Squishy est verrouille", this);
             return;
         }
 
         if (squishy.SquishyPrefabCollection == null)
         {
-            Debug.LogWarning($"CatalogueManager : prefab manquant pour {squishy.SquishyName}.", this);
+            Debug.LogWarning($"catalogueManager : prefab manquant pour {squishy.SquishyName}", this);
             return;
         }
 
@@ -215,7 +215,7 @@ public sealed class CatalogueManager : MonoBehaviour
     {
         if (!Application.isPlaying)
         {
-            Debug.LogWarning("CatalogueManager : lance le Play Mode pour reinitialiser la sauvegarde.", this);
+            Debug.LogWarning("catalogueManager : lance le PlayMode pour réinitialiser la sauvegarde", this);
             return;
         }
 
@@ -253,7 +253,7 @@ public sealed class CatalogueManager : MonoBehaviour
 
             if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
             {
-                Debug.LogError($"CatalogueManager : identifiant absent ou duplique pour {entry.Squishy.SquishyName}.", this);
+                Debug.LogError($"catalogueManager : identifian absent ou duplique pour {entry.Squishy.SquishyName}", this);
                 continue;
             }
 
@@ -271,7 +271,7 @@ public sealed class CatalogueManager : MonoBehaviour
         if (squishy != null && catalogueIds.TryGetValue(squishy, out id))
             return true;
 
-        Debug.LogWarning("CatalogueManager : Squishy absent du catalogue ou identifiant invalide.", this);
+        Debug.LogWarning("catalogueManager : Squishy absen du catalogue ou identifiant invalide", this);
         return false;
     }
 

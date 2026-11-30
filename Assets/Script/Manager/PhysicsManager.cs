@@ -7,6 +7,7 @@ public class PhysicsManager : MonoBehaviour
 {
     private static PhysicsManager _instance;
     private bool _autoDestructRequested;
+    public bool IsPaused { get; private set; }
     public static PhysicsManager Instance
     {
         get
@@ -145,10 +146,12 @@ public class PhysicsManager : MonoBehaviour
         }
     }
     
-    /// <summary>
-    /// Arrete ce manager et detruit ses entites soumises a la gravite.
-    /// A appeler avant d'activer le PhysicsManager de la scene suivante.
-    /// </summary>
+    public void SetPause(bool value)
+    {
+        if (_autoDestructRequested) return;
+        IsPaused = value;
+    }
+
     public void AutoDestruct()
     {
         if (_autoDestructRequested) return;
@@ -158,7 +161,6 @@ public class PhysicsManager : MonoBehaviour
 
     private void OnDestroy()
     {
-        // Couvre aussi un Destroy externe ou le dechargement de la scene.
         ReleaseGravityEntities();
     }
 
@@ -169,8 +171,6 @@ public class PhysicsManager : MonoBehaviour
         enabled = false;
         if (_instance == this) _instance = null;
 
-        // Les OnDisable/AutoDestruct peuvent modifier les listes d'inscription.
-        // Capturer toutes les cibles avant le premier callback.
         var targets = new List<AbstractEntity>();
         CollectGravityEntities(_allActiveEntitiesRegistered, targets);
         CollectGravityEntities(_allSoftBodyEntitiesRegistered, targets);
@@ -187,7 +187,6 @@ public class PhysicsManager : MonoBehaviour
             }
             catch (Exception exception)
             {
-                // Une surcharge en erreur ne doit pas interrompre les autres destructions.
                 Debug.LogException(exception, entity);
             }
         }
@@ -283,7 +282,7 @@ public class PhysicsManager : MonoBehaviour
 
     private void ProcessDetections()
     {
-        if (_autoDestructRequested || _allDetectionEntitiesRegistered.Count == 0) return;
+        if (IsPaused || _autoDestructRequested || _allDetectionEntitiesRegistered.Count == 0) return;
         _detectionEntities.Clear();
         _detectionCandidates.Clear();
         for (int i = 0; i < _allDetectionEntitiesRegistered.Count; i++)
@@ -298,9 +297,9 @@ public class PhysicsManager : MonoBehaviour
         AddDetectionCandidates(_allPassiveEntitiesRegistered);
         AddDetectionCandidates(_allSoftBodyEntitiesRegistered);
         
-        for (int i = 0; !_autoDestructRequested && i < _detectionEntities.Count; i++)
+        for (int i = 0; !IsPaused && !_autoDestructRequested && i < _detectionEntities.Count; i++)
             _detectionEntities[i].Evaluate(_detectionCandidates);
-        for (int i = 0; !_autoDestructRequested && i < _detectionEntities.Count; i++)
+        for (int i = 0; !IsPaused && !_autoDestructRequested && i < _detectionEntities.Count; i++)
         {
             DetectionEntity zone = _detectionEntities[i];
             if (zone != null && zone.isActiveAndEnabled) zone.DispatchEvents();
@@ -320,7 +319,7 @@ public class PhysicsManager : MonoBehaviour
 
     void FixedUpdate()
     {
-        if (_autoDestructRequested) return;
+        if (IsPaused || _autoDestructRequested) return;
         _collisionPairs.Clear();
         _pendingContacts.Clear();
 
@@ -583,9 +582,7 @@ public class PhysicsManager : MonoBehaviour
                 normal = Vector3.right;
             }
         }
-
-        // Une boule tenue a une masse inverse nulle : elle ne recoit
-        // ni correction de position ni impulsion. L'autre reagit normalement.
+        
         float inverseMass1 = firstEntity.IsKinematic ? 0f : 1f / firstEntity.Mass;
         float inverseMass2 = nextEntity.IsKinematic ? 0f : 1f / nextEntity.Mass;
         Vector3 positionResponse1 = FreeAxes(normal, firstEntity.PositionConstraint) * inverseMass1;
@@ -642,9 +639,7 @@ public class PhysicsManager : MonoBehaviour
         if (!active.IsKinematic) active.Velocity += activeVelocityResponse * impulse;
         soft.ApplySurfaceImpulse(contact, -normal * impulse, dt);
     }
-
-    // Point unique de filtrage, utilise aussi par les DetectionEntity.
-    // Le layer est celui du GameObject portant le script, sans Collider Unity.
+    
     public static bool CanLayersCollide(AbstractEntity first, AbstractEntity second)
     {
         return first != null && second != null && first != second
@@ -674,11 +669,11 @@ public class PhysicsManager : MonoBehaviour
 
     private void DispatchCollisions()
     {
-        for (int i = 0; !_autoDestructRequested && i < _pendingContacts.Count; i++)
+        for (int i = 0; !IsPaused && !_autoDestructRequested && i < _pendingContacts.Count; i++)
         {
             CollisionContact contact = _pendingContacts[i];
             NotifyCollision(contact.First, contact.Second, contact.Point);
-            if (!_autoDestructRequested) NotifyCollision(contact.Second, contact.First, contact.Point);
+            if (!IsPaused && !_autoDestructRequested) NotifyCollision(contact.Second, contact.First, contact.Point);
         }
 
         _pendingContacts.Clear();
@@ -689,7 +684,6 @@ public class PhysicsManager : MonoBehaviour
         if (receiver == null || other == null || !receiver.isActiveAndEnabled) return;
 
         if (!other.isActiveAndEnabled) return;
-        // Un callback precedent peut avoir modifie un layer ou la matrice.
         if (!CanLayersCollide(receiver, other)) return;
 
         receiver.OnCollision(other, point);

@@ -41,7 +41,7 @@ public class GardenManager : MonoBehaviour
 
         if (currentSquishy == null && !string.IsNullOrEmpty(SaveSystem.GardenSquishyId))
         {
-            Debug.LogWarning("GardenManager : le Squishy sauvegarde est introuvable ", this);
+            Debug.LogWarning("gardenManager : le Squishy sauvegarde est introuvable ", this);
         }
     }
 

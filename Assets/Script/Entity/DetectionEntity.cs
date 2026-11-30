@@ -163,6 +163,7 @@ public class DetectionEntity : AbstractEntity
         for (int i = 0; i < _events.Count; i++)
         {
             if (this == null || !isActiveAndEnabled || _generation != _evaluatedGeneration) break;
+            if (_physicsManager != null && _physicsManager.IsPaused) break;
             PendingEvent entry = _events[i];
             if (entry.Kind != EventKind.Exit && !Accepts(entry.Entity)) continue;
             try
