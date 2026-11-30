@@ -63,7 +63,7 @@ public class SoftBodyGrabber : MonoBehaviour
             enabled = false;
             return;
         }
-        if (targets == null || targets.Count == 0) Debug.LogWarning(name + " : atention aucun softbody n'est renseigner dans la liste du physics manager", this);
+        if (targets == null || targets.Count == 0) Debug.LogWarning(name + " : Attention aucun softbody n'est renseigner dans la liste du physics manager", this);
 
         if (!ActiveGrabbers.Contains(this)) ActiveGrabbers.Add(this);
         _subscribedInput = inputManager;
