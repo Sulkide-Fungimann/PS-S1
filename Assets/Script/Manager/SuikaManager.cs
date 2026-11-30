@@ -337,10 +337,48 @@ public class SuikaManager : MonoBehaviour
         regenerationProgress = 0f;
         StopGame();
 
-       // if (!SaveSystem.SaveGameResults(currentScore, token)) Debug.LogError("SuikaManager : les resultats de la partie n'ont pas pu etre sauvegardes.", this);
-       if (!SaveSystem.SaveGameResults(605, 3)) Debug.LogError("SuikaManager : les resultats de la partie n'ont pas pu etre sauvegardes.", this);
+        // Avant SwitchSceneTo(), qui detruit les entites de la scene de jeu.
+        int[] ballCounts = GetBallCountsOnScreen();
+        if (!SaveSystem.SaveGameResults(currentScore, token, ballCounts))
+        {
+            Debug.LogError("SuikaManager : resultats non sauvegardes, transition vers le loot annulee.", this);
+            UpdateHeartUI();
+            return;
+        }
         UpdateHeartUI();
         TransitionToScore();
+    }
+
+    public int[] GetBallCountsOnScreen()
+    {
+        int[] counts = new int[LevelCount];
+        if (gameplayCamera == null) gameplayCamera = Camera.main;
+        bool checkCamera = gameplayCamera != null;
+        if (checkCamera)
+            GeometryUtility.CalculateFrustumPlanes(gameplayCamera, _frustumPlanes);
+        else
+            Debug.LogWarning("SuikaManager : camera absente, comptage de toutes les balles actives.", this);
+
+        // Parcours unique de la liste deja suivie par le manager, sans recherche de scene.
+        foreach (GatshaBallEntity ball in _liveBalls)
+        {
+            if (ball == null || ball.IsInPool || !ball.gameObject.activeInHierarchy)
+                continue;
+            int index = ball.Level - 1;
+            if (index < 0 || index >= counts.Length) continue;
+
+            if (checkCamera)
+            {
+                GatshaBallState state = ballStates[index];
+                if (state == null) continue;
+                // Inclut une balle partiellement visible au bord de l'ecran.
+                Bounds bounds = new Bounds(ball.transform.position, Vector3.one * state.Scale);
+                if (!GeometryUtility.TestPlanesAABB(_frustumPlanes, bounds)) continue;
+            }
+
+            counts[index]++;
+        }
+        return counts;
     }
 
     private void ResetScore()

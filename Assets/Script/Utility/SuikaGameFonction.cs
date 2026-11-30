@@ -13,6 +13,8 @@ public class SuikaGameFonction : MonoBehaviour
     private Squishy currentSquishy;
     private string _currentScene;
 
+    public GameObject pauseMenuRef;
+    
     [Header("Scene Camera")]
     public string sceneName;
     public string cameraPointName;
@@ -118,12 +120,40 @@ public class SuikaGameFonction : MonoBehaviour
         
         if (_unclockPhysics) currentPhysicsManager.AutoDestruct();
         int index = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/" + sceneName +".unity");
-       
-        
-        BackgroundManager.Instance.ChangeBackgroundColor(index, 2);
         currentCameraTravel.TravelTo(sceneName, cameraPointName);
         
+        BackgroundManager.Instance.ChangeBackgroundColor(index, 2);
+    }
+
+    public void ResetValueOnEndLoot()
+    {
+        if (!SaveSystem.ResetGameResults())
+        {
+            Debug.LogError("SuikaGameFonction : impossible de remettre les resultats du loot a zero.", this);
+            return;
+        }
+
+        foreach (LootManager loot in FindObjectsByType<LootManager>(
+            FindObjectsInactive.Include, FindObjectsSortMode.None))
+        {
+            loot.LoadSavedGameResults();
+        }
+    }
+
+    public void PauseGame(bool value)
+    {
+        if (value)
+        {
+            pauseMenuRef.SetActive(true);
+
+
         
+            
+        }
+        else
+        {
+            pauseMenuRef.SetActive(false);
+        }
     }
 
     public void SetFavoritStateByButton()

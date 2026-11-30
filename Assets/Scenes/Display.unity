@@ -2263,10 +2263,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::PhysicsManager
   softBodyGrabber: {fileID: 294381655}
-  gravity: {x: 0, y: -9.81, z: 0}
+  gravity: {x: 0, y: -25, z: 0}
   restitution: 0.8
   substeps: 1
-  solverIterations: 6
+  solverIterations: 3
   adaptiveSubsteps: 0
   maximumAdaptiveSubsteps: 128
   maximumTravelPerRadius: 0.5

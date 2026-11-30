@@ -16,6 +16,6 @@ MonoBehaviour:
   SquishyName: Squid
   iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
   iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
-  RarityLevel: 1
+  RarityLevel: 3
   SquishyPrefabCollection: {fileID: 5558941408788918408, guid: 4eef668b67336be429546dc96d4dbf70, type: 3}
   SquishyPrefabGarden: {fileID: 5558941408788918408, guid: 4eef668b67336be429546dc96d4dbf70, type: 3}

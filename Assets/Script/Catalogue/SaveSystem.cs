@@ -15,6 +15,7 @@ public static class SaveSystem
         public string GardenSquishyId;
         public int currentScore;
         public int currentToken;
+        public int[] currentBallCounts;
     }
 
     [Serializable]
@@ -37,9 +38,17 @@ public static class SaveSystem
     
     public static bool SaveGameResults(int score, int tokens)
     {
+        return SaveGameResults(score, tokens, CurrentBallCounts);
+    }
+
+    // Copie les quantites : les listes du gameplay et du loot ne modifient pas la sauvegarde.
+    public static bool SaveGameResults(int score, int tokens, int[] ballCounts)
+    {
         EnsureLoaded();
         int previousScore = data.currentScore;
         int previousToken = data.currentToken;
+        int[] previousBallCounts = data.currentBallCounts;
+        data.currentBallCounts = CopyBallCounts(ballCounts);
         data.currentScore = Math.Max(0, score);
         data.currentToken = Math.Max(0, tokens);
 
@@ -47,11 +56,72 @@ public static class SaveSystem
         {
             data.currentScore = previousScore;
             data.currentToken = previousToken;
+            data.currentBallCounts = previousBallCounts;
             return false;
         }
 
         Changed?.Invoke();
         return true;
+    }
+
+    public static int[] CurrentBallCounts
+    {
+        get
+        {
+            EnsureLoaded();
+            return CopyBallCounts(data.currentBallCounts);
+        }
+    }
+
+    public static bool ResetGameResults()
+    {
+        EnsureLoaded();
+        return SaveGameResults(0, 0, new int[data.currentBallCounts.Length]);
+    }
+
+    // Le deblocage et les tokens restants sont ecrits ensemble a la revelation.
+    // Un Squishy deja obtenu conserve notamment son etat favori.
+    public static bool SaveLootReveal(Squishy squishy, int remainingTokens)
+    {
+        if (squishy == null || string.IsNullOrWhiteSpace(squishy.SaveId))
+        {
+            Debug.LogWarning("SaveSystem : Squishy ou SaveId manquant pour le loot.");
+            return false;
+        }
+
+        EnsureLoaded();
+        string id = squishy.SaveId;
+        bool existed = states.TryGetValue(id, out ItemState state);
+        if (!existed)
+        {
+            state = new ItemState { Id = id };
+            states.Add(id, state);
+        }
+
+        bool previousLocked = state.IsLocked;
+        int previousToken = data.currentToken;
+        state.IsLocked = false;
+        data.currentToken = Math.Max(0, remainingTokens);
+
+        if (!Save())
+        {
+            state.IsLocked = previousLocked;
+            data.currentToken = previousToken;
+            if (!existed) states.Remove(id);
+            return false;
+        }
+
+        Changed?.Invoke();
+        return true;
+    }
+
+    private static int[] CopyBallCounts(int[] source)
+    {
+        if (source == null) return Array.Empty<int>();
+        int[] copy = new int[source.Length];
+        for (int i = 0; i < source.Length; i++)
+            copy[i] = Math.Max(0, source[i]);
+        return copy;
     }
 
     public static int CurrentScore
@@ -163,7 +233,7 @@ public static class SaveSystem
             {
                 SaveData existing = JsonUtility.FromJson<SaveData>(File.ReadAllText(SaveFilePath));
 
-                if (existing == null || (existing.Version != 1 && existing.Version != 2 && existing.Version != 3)
+                if (existing == null || (existing.Version < 1 || existing.Version > 4)
                     || existing.Items == null)
                     throw new FormatException("Format ou version de sauvegarde invalide.");
 
@@ -209,7 +279,14 @@ public static class SaveSystem
                     needsSave = true;
                 }
 
-                existing.Version = 3;
+                // Les anciennes sauvegardes n'avaient pas de quantites de balles.
+                if (existing.Version < 4 || existing.currentBallCounts == null)
+                {
+                    existing.currentBallCounts = Array.Empty<int>();
+                    needsSave = true;
+                }
+
+                existing.Version = 4;
                 data = existing;
             }
             else
@@ -353,7 +430,7 @@ public static class SaveSystem
 
         try
         {
-            data.Version = 3;
+            data.Version = 4;
             data.Items = new List<ItemState>(states.Values);
             data.Items.Sort((a, b) => string.CompareOrdinal(a.Id, b.Id));
             string path = SaveFilePath;
@@ -385,11 +462,12 @@ public static class SaveSystem
     {
         return new SaveData
         {
-            Version = 3,
+            Version = 4,
             Items = new List<ItemState>(),
             PodiumSlots = new[] { "", "", "" },
             currentPodiumToModifiy = 1,
-            GardenSquishyId = ""
+            GardenSquishyId = "",
+            currentBallCounts = Array.Empty<int>()
         };
     }
 

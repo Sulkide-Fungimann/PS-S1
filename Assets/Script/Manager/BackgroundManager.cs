@@ -33,7 +33,12 @@ public class BackgroundManager : MonoBehaviour
     
     private List<Image> backgroundPatternImages = new List<Image>();
 
-    private Color currentColor;
+    private Color currentColor = Color.white;
+    private Color transitionStartColor;
+    private Color transitionTargetColor;
+    private float transitionDuration;
+    private float transitionElapsed;
+    private bool isTransitioning;
 
     private void Awake()
     {
@@ -47,6 +52,11 @@ public class BackgroundManager : MonoBehaviour
         {
             _instance = this;
             DontDestroyOnLoad(gameObject);
+            if (backgroundPatternPrefabs != null &&
+                backgroundPatternPrefabs.TryGetComponent(out Image initialImage))
+            {
+                currentColor = initialImage.color;
+            }
         }
 
     }
@@ -81,6 +91,7 @@ public class BackgroundManager : MonoBehaviour
                 
                 Image img = obj.GetComponent<Image>();
                 
+                img.color = currentColor;
                 backgroundPatternImages.Add(img);
 
                 rect.anchorMin = new Vector2(0.5f, 0.5f);
@@ -101,17 +112,44 @@ public class BackgroundManager : MonoBehaviour
 
     public void ChangeBackgroundColor(int indexScene, float transistionTime)
     {
+        if (backgroundSettings == null || indexScene < 0 || indexScene >= backgroundSettings.Count || backgroundSettings[indexScene] == null)
+        {
+            return;
+        }
 
+
+        transitionStartColor = currentColor;
+        transitionTargetColor = backgroundSettings[indexScene].backgroundColor;
+        transitionDuration = transistionTime;
+        transitionElapsed = 0f;
+
+        isTransitioning = transitionDuration > 0f;
+        if (!isTransitioning)
+            ApplyColor(transitionTargetColor);
+    }
+
+    private void Update()
+    {
+        if (!isTransitioning)
+            return;
         
-        Color newColor = backgroundSettings[indexScene].backgroundColor;
-        
+        transitionElapsed += Time.unscaledDeltaTime;
+        float progress = Mathf.Clamp01(transitionElapsed / transitionDuration);
+        float smoothProgress = Mathf.SmoothStep(0f, 1f, progress);
+
+        ApplyColor(Color.Lerp(transitionStartColor, transitionTargetColor, smoothProgress));
+
+        if (progress >= 1f)
+            isTransitioning = false;
+    }
+
+    private void ApplyColor(Color color)
+    {
+        currentColor = color;
         foreach (Image pattern in backgroundPatternImages)
         {
-    
-            pattern.color = newColor;
+            if (pattern != null)
+                pattern.color = color;
         }
-        
-        currentColor = newColor;
     }
-    
 }

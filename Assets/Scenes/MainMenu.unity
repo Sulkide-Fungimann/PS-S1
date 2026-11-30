@@ -156,7 +156,7 @@ MonoBehaviour:
   backgroundPatternPrefabs: {fileID: 7284531134786895849, guid: f6ba464c88c37c34fa5580d592a058bd, type: 3}
   backgroundSettings:
   - sceneIndex: 0
-    backgroundColor: {r: 0.7176471, g: 1, b: 1, a: 1}
+    backgroundColor: {r: 0.8666667, g: 1, b: 1, a: 1}
   - sceneIndex: 1
     backgroundColor: {r: 1, g: 0.7176471, b: 1, a: 1}
   - sceneIndex: 3
@@ -977,6 +977,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -1264,6 +1265,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: Display
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -1831,6 +1833,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -1985,6 +1988,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -3156,6 +3160,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -3451,6 +3456,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -3781,6 +3787,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -4077,6 +4084,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: Gameplay
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
