@@ -6,16 +6,11 @@ using UnityEngine.UI;
 
 public class LootManager : MonoBehaviour
 {
-
-    
-    
-
     [Serializable]
     public class GatshaBallOnScreen
     {
         public GameObject ball;
         public int nb;
-        
     }
     
     public int selectedBallIndex = -1;
@@ -25,11 +20,8 @@ public class LootManager : MonoBehaviour
     
     public List<TMP_Text> tokenTexts  = new List<TMP_Text>();
     public List<TMP_Text> scoreTexts  = new List<TMP_Text>();
-
     public Transform ballCointainer;
-
     public GameObject revealContainer;
-    
     public List<TMP_Text> squishyName  = new List<TMP_Text>();
     public Image squishyIcon;
     public GameObject rarityPrefab;
@@ -77,14 +69,9 @@ public class LootManager : MonoBehaviour
     
     public List<GatshaBallOnScreen> AllGatshaBallObtien = new List<GatshaBallOnScreen>();
 
-    private int currentTotalOfBallState => AllGatshaBallObtien.Count;
-
     private int currentRarityLevelMax = 4;
-
     private int currentRarityStep;
-
     private int selectedRarity;
-    
     private Animator ballRevealAnimation;
     private GameObject spawnedLootBall;
     private bool awaitingReveal;
@@ -131,9 +118,7 @@ public class LootManager : MonoBehaviour
     {
 
         LoadSavedGameResults();
-        
 
-        
     }
 
     public void LoadSavedGameResults()
@@ -309,7 +294,6 @@ public class LootManager : MonoBehaviour
             {
                 selectedBallIndex = i;
                 
-                
                 GetRandomSquishyFromSelectedBall();
                 return;
             }
@@ -348,8 +332,7 @@ public class LootManager : MonoBehaviour
     {
         selectedSquishy = null;
         selectedRarity = 0;
-
-
+        
         RefreshRaritySteps();
 
         if (currentRarityStep <= 0 ||

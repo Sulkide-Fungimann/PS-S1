@@ -1,5 +1,6 @@
 using System;
 using System.Collections.Generic;
+using DG.Tweening;
 using UnityEngine;
 using UnityEngine.SceneManagement;
 using UnityEngine.Events;
@@ -35,6 +36,8 @@ public class SuikaManager : MonoBehaviour
         }
     }
 
+    
+    
     [Header("Score")]
     public const int MaxScore = 99999;
     [SerializeField, Range(0, MaxScore)] private int currentScore;
@@ -44,6 +47,25 @@ public class SuikaManager : MonoBehaviour
     [SerializeField] private string displayedScore = "Score : 00000";
     public string DisplayedScore => displayedScore;
 
+    [Header("Score Scale Animation")]
+
+    [Min(0f)] public float ScoreScaleIncrement = 0.2f;
+    [Min(1f)] public float ScoreMaxScale = 1.8f;
+
+    [Min(0.01f)] public float ScoreGrowDuration = 0.3f;
+    [Min(0.01f)] public float ScoreShrinkDuration = 0.6f;
+    [Min(0f)] public float ScoreShrinkDelay = 0.8f;
+
+    private Vector3 _scoreBaseScale;
+    private float _scoreScaleMultiplier = 1f;
+
+    private Sequence _scoreScaleSequence;
+    
+    public GameObject canvasRefs;
+    
+    public GameObject addPointPrefabs;
+    public GameObject addTokenRefs;
+    public GameObject addScoreRefs;
 
     private int _displayedScoreValue;
     private int _scoreAnimationStart;
@@ -184,14 +206,17 @@ public class SuikaManager : MonoBehaviour
             Destroy(gameObject);
             return;
         }
-        else
-        {
-            _instance = this;
-            ResetScore();
-            
-            SceneManager.sceneLoaded += OnSceneLoaded;
-        }
-    }
+
+        _instance = this;
+        
+        if (addScoreRefs != null)
+            _scoreBaseScale = addScoreRefs.transform.localScale;
+
+        ResetScore();
+
+        SceneManager.sceneLoaded += OnSceneLoaded;
+    }  
+    
     
     
     private void Start()
@@ -253,6 +278,14 @@ public class SuikaManager : MonoBehaviour
     public void SetPause(bool value)
     {
         IsPaused = value;
+
+        if (_scoreScaleSequence != null && _scoreScaleSequence.IsActive())
+        {
+            if (value)
+                _scoreScaleSequence.Pause();
+            else
+                _scoreScaleSequence.Play();
+        }
     }
 
     private void Update()
@@ -394,16 +427,26 @@ public class SuikaManager : MonoBehaviour
         _scoreAnimationStart = 0;
         _scoreAnimationElapsed = 0f;
         _scoreAnimationDuration = 0f;
+        _scoreScaleSequence?.Kill();
+        _scoreScaleSequence = null;
+
+        _scoreScaleMultiplier = 1f;
+
+        if (addScoreRefs != null) addScoreRefs.transform.localScale = _scoreBaseScale;
+        
         RefreshScoreText();
         ResetTokens();
     }
 
     private void AddScore(int points)
     {
-        if (IsPaused || points <= 0 || currentScore >= MaxScore) return;
-        
+        if (IsPaused || points <= 0 || currentScore >= MaxScore)
+            return;
+
         currentScore += Mathf.Min(points, MaxScore - currentScore);
+
         UpdateTokensFromScore();
+
         _scoreAnimationStart = _displayedScoreValue;
         _scoreAnimationElapsed = 0f;
         _scoreAnimationDuration = DisplayedScoreSpeedToNewValue;
@@ -411,8 +454,11 @@ public class SuikaManager : MonoBehaviour
         if (!IsPositiveFinite(_scoreAnimationDuration))
         {
             _displayedScoreValue = currentScore;
+            _scoreAnimationDuration = 0f;
             RefreshScoreText();
         }
+
+        AnimateScoreScale();
     }
 
     private void ResetTokens()
@@ -424,11 +470,79 @@ public class SuikaManager : MonoBehaviour
         RefreshTokenSlider();
     }
 
+    private void AnimateScoreScale()
+    {
+        if (addScoreRefs == null) return;
+
+
+        _scoreScaleSequence?.Kill();
+
+
+        _scoreScaleMultiplier = Mathf.Min(
+            _scoreScaleMultiplier + ScoreScaleIncrement,
+            ScoreMaxScale
+        );
+
+        Transform scoreTransform = addScoreRefs.transform;
+
+        Vector3 targetScale = _scoreBaseScale * _scoreScaleMultiplier;
+
+
+        _scoreScaleSequence = DOTween.Sequence();
+        _scoreScaleSequence.SetUpdate(true);
+        _scoreScaleSequence.SetLink(gameObject);
+
+
+        _scoreScaleSequence.Append(
+            scoreTransform
+                .DOScale(targetScale, ScoreGrowDuration)
+                .SetEase(Ease.OutElastic)
+        );
+
+
+        float delay = Mathf.Max(
+            0f,
+            _scoreAnimationDuration - ScoreGrowDuration
+        ) + ScoreShrinkDelay;
+
+        _scoreScaleSequence.AppendInterval(delay);
+
+
+        _scoreScaleSequence.Append(
+            DOTween.To(
+                () => _scoreScaleMultiplier,
+                value =>
+                {
+                    _scoreScaleMultiplier = value;
+
+                    scoreTransform.localScale =
+                        _scoreBaseScale * value;
+                },
+                1f,
+                ScoreShrinkDuration
+            ).SetEase(Ease.InOutSine)
+        );
+    }
+    
     private void UpdateTokensFromScore()
     {
         while (!isTokenProgressComplete && currentScore >= nextTokenThreshold)
         {
             token++;
+            
+            transform.DOKill();
+            transform.localScale = Vector3.one;
+
+            float duration = 0.25f;
+            float squashAmount = 0.3f;
+            
+            float yScale = 1f - squashAmount;
+            float xzScale = 1f / Mathf.Sqrt(yScale);
+
+            Sequence seq = DOTween.Sequence();
+            seq.Append(addTokenRefs.transform.DOScale(new Vector3(xzScale*2, yScale, xzScale), duration * 0.4f).SetEase(Ease.OutQuad));
+            seq.Append(addTokenRefs.transform.DOScale(Vector3.one, duration * 0.6f).SetEase(Ease.OutElastic));
+            
             if (nextTokenThreshold == MaxScore)
             {
                 isTokenProgressComplete = true;
@@ -437,6 +551,8 @@ public class SuikaManager : MonoBehaviour
 
             currentTokenThreshold = nextTokenThreshold;
             nextTokenThreshold = CalculateNextTokenThreshold(currentTokenThreshold);
+            
+
         }
 
         RefreshTokenSlider();
@@ -878,7 +994,34 @@ public class SuikaManager : MonoBehaviour
         ball.Velocity = Vector3.zero;
         ball.SpawnedAt = Time.time;
         _liveBalls.Add(ball);
+
+        
+        
         return ball;
+    }
+    
+    private void SpawnAddPointEffect(int score, Vector3 position)
+    {
+        if (score <= 0) return;
+
+        if (addPointPrefabs == null || canvasRefs == null)
+            return;
+
+        GameObject scoreEffect = Instantiate(
+            addPointPrefabs,
+            position,
+            Quaternion.identity,
+            canvasRefs.transform
+        );
+
+        if (scoreEffect.TryGetComponent<AddPointText>(out var text))
+        {
+            text.Init(score);
+        }
+        else
+        {
+            Destroy(scoreEffect);
+        }
     }
 
     public bool TryMerge(GatshaBallEntity first, GatshaBallEntity second, Vector3 contactPoint)
@@ -907,13 +1050,22 @@ public class SuikaManager : MonoBehaviour
             }
             merged.IsActionBall = first.IsActionBall || second.IsActionBall;
             merged.IsContained = first.IsContained || second.IsContained;
-            merged.Velocity = (first.Velocity * first.Mass + second.Velocity * second.Mass) /
-                (first.Mass + second.Mass);
+            merged.Velocity = (first.Velocity * first.Mass + second.Velocity * second.Mass) / (first.Mass + second.Mass);
+            
+            
         }
         
         RecycleBall(first);
         RecycleBall(second);
+        
+        int previousScore = currentScore;
+        
         AddScore(mergeScore);
+        
+        int earnedScore = currentScore - previousScore;
+
+        SpawnAddPointEffect(earnedScore, contactPoint);
+
         return true;
     }
 }
