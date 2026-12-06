@@ -48,6 +48,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::GatshaBallEntity
   _radius: 0.5
+  staticFriction: 0.6
+  dynamicFriction: 0.45
+  rollingResistance: 0.02
   visualRenderer: {fileID: 0}
   visualFilter: {fileID: 0}
   enableDebug: 1
@@ -60,6 +63,15 @@ MonoBehaviour:
     Y: 0
     Z: 0
   velocityConstraint:
+    X: 0
+    Y: 0
+    Z: 0
+  simulateRotation: 1
+  rotationVisual: {fileID: 7371446385741879073}
+  initialAngularVelocity: {x: 0, y: 0, z: 0}
+  inertiaFactor: 0.4
+  angularDamping: 0
+  rotationConstraint:
     X: 0
     Y: 0
     Z: 0

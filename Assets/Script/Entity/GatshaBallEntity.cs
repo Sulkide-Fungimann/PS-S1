@@ -35,9 +35,13 @@ public class GatshaBallEntity : ActiveEntity
     private float _aimStartedAt;
     private Transform _aimVisual;
     private Quaternion _visualRotationAtGrab;
+    private Quaternion _visualRotationBeforeAim;
     private Quaternion _defaultVisualLocalRotation;
     private GameObject _modelInstance;
     private GameObject _currentModelPrefab;
+
+    protected override Transform PhysicsRotationTarget =>
+        _modelInstance != null ? _modelInstance.transform : base.PhysicsRotationTarget;
 
     public override Vector3 Position
     {
@@ -47,19 +51,21 @@ public class GatshaBallEntity : ActiveEntity
 
     internal bool BeginAim()
     {
-        if (!CanSelect) return false;
+        if (!CanSelect || PhysicsPaused) return false;
         _aimAnchor = Position;
         _aimStartedAt = Time.time;
         Velocity = Vector3.zero;
+        AngularVelocity = Vector3.zero;
         IsSelected = true;
         _aimVisual = _modelInstance != null ? _modelInstance.transform : transform;
+        _visualRotationBeforeAim = _aimVisual.rotation;
         _visualRotationAtGrab = _aimVisual.parent != null ? _aimVisual.parent.rotation * _defaultVisualLocalRotation : _defaultVisualLocalRotation;
         return true;
     }
 
     internal void Aim(Vector3 launchDirection, float visualAngleOffset)
     {
-        if (!IsSelected) return;
+        if (!IsSelected || PhysicsPaused) return;
         Velocity = Vector3.zero;
         transform.position = _aimAnchor;
         if (_aimVisual != null && launchDirection.sqrMagnitude > 0.000001f)
@@ -77,6 +83,8 @@ public class GatshaBallEntity : ActiveEntity
         SpawnedAt += Mathf.Max(0f, Time.time - _aimStartedAt);
         IsSelected = false;
         Velocity = canceled ? Vector3.zero : launchVelocity;
+        AngularVelocity = Vector3.zero;
+        if (canceled && _aimVisual != null) _aimVisual.rotation = _visualRotationBeforeAim;
         _aimVisual = null;
     }
 
@@ -177,6 +185,7 @@ public class GatshaBallEntity : ActiveEntity
         _aimVisual = null;
         SetObjectAllConstaint(false, false, true);
         Velocity = Vector3.zero;
+        ResetAngularMotion();
         _initialized = true;
         return true;
     }

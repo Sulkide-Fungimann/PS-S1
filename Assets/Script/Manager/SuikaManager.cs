@@ -37,7 +37,7 @@ public class SuikaManager : MonoBehaviour
     }
 
     
-    
+
     [Header("Score")]
     public const int MaxScore = 99999;
     [SerializeField, Range(0, MaxScore)] private int currentScore;
@@ -72,7 +72,7 @@ public class SuikaManager : MonoBehaviour
     private float _scoreAnimationElapsed;
     private float _scoreAnimationDuration;
 
-    [Header("Tokens - paliers de score")]
+    [Header("Tokens")]
     [Range(1, MaxScore)] public int BaseTokenStart = 1000;
     [Min(1f)] public float MultTokenStart = 2f;
     [Min(0)] public int MultTokenStep = 100;
@@ -97,6 +97,92 @@ public class SuikaManager : MonoBehaviour
     public Slider TimerSlider;
     [SerializeField, Min(0f)] private float remainingGameTime;
     private float _initialGameDuration;
+
+    [Serializable]
+    public class CountdownAnimationSettings
+    {
+        [Min(0.01f)] public float FadeInDuration = 0.25f;
+        [Min(0f)] public float HoldDuration = 0.5f;
+        [Min(0.01f)] public float FadeOutDuration = 0.25f;
+        [Min(1f)] public float InitialScaleMultiplier = 2f;
+        [Range(0f, 1f)] public float FinalScaleMultiplier = 0f;
+        public Ease AppearEase = Ease.OutQuad;
+        public Ease DisappearEase = Ease.InQuad;
+
+        public float Duration => Mathf.Max(0.01f, FadeInDuration)
+            + Mathf.Max(0f, HoldDuration) + Mathf.Max(0.01f, FadeOutDuration);
+    }
+
+    [Header("animation start/restart")]
+    [SerializeField, Tooltip("Lance StartGame et son decompte automatiquement au premier Start et apres reactivation.")]
+    private bool startAutomatically = true;
+    public bool AnimateStartRestart = true;
+    [Min(0f), Tooltip("Attente en secondes avant le decompte d'une nouvelle partie. Aucune attente supplementaire apres une pause.")]
+    public float InitialCountdownDelay = 0f;
+    [Tooltip("Optionnel : conteneur UI dedie au decompte, active avant chaque chiffre. Ne pas utiliser le panneau Pause.")]
+    public GameObject CountdownRoot;
+    [Tooltip("Objets UI du Canvas. Go3, Go2 et Go1 sont aussi utilises en fin de partie.")]
+    public GameObject Go3;
+    public GameObject Go2;
+    public GameObject Go1;
+    public GameObject GoStart;
+    public CountdownAnimationSettings StartRestartAnimation = new CountdownAnimationSettings();
+
+    [Header("animation end")]
+    public bool AnimateEnd = true;
+    public GameObject GoEnd;
+    [Tooltip("Le decompte commence 3 x la duree d'un chiffre avant zero. Par defaut : 3 secondes.")]
+    public CountdownAnimationSettings EndAnimation = new CountdownAnimationSettings();
+
+    public bool IsStartCountdownPlaying => _startCountdownSequence != null;
+    public bool IsEnding => _isEnding;
+
+    private sealed class CountdownVisual
+    {
+        public GameObject Target;
+        public CanvasGroup Group;
+        public Vector3 BaseScale;
+    }
+
+    private readonly Dictionary<GameObject, CountdownVisual> _countdownVisuals
+        = new Dictionary<GameObject, CountdownVisual>(5);
+    private Sequence _startCountdownSequence;
+    private Sequence _endDigitSequence;
+    private Sequence _endAnimationSequence;
+    private CountdownVisual _endDigitVisual;
+    private int _endDigitIndex = -1;
+    private bool _pauseRequested;
+    private bool _startPending;
+    private bool _isEnding;
+    private PhysicsManager _gamePhysics;
+    private PhysicsManager _suspendedPhysics;
+    private bool _physicsWasEnabled;
+    private bool _spawningAfterCountdown;
+    private bool _startRequested;
+
+
+    [Header("Timer Animation")]
+    public bool AnimateTimer = true;
+    public RectTransform TimerShakeTarget;
+    public Graphic TimerFlashTarget;
+    [Min(0f)] public float TimerShakeMaxStrength = 6f;
+    [Min(0.1f)] public float TimerShakeStartFrequency = 2f;
+    [Min(0.1f)] public float TimerShakeEndFrequency = 12f;
+    [Range(0f, 0.99f)] public float TimerFlashStartProgress = 0.75f;
+    public Color TimerWarningColor = Color.red;
+    [Min(0.1f)] public float TimerFlashStartFrequency = 1f;
+    [Min(0.1f)] public float TimerFlashEndFrequency = 4f;
+
+    private Sequence _timerShakeSequence;
+    private Sequence _timerFlashSequence;
+    private RectTransform _timerShakeRect;
+    private Graphic _timerFlashGraphic;
+    private Vector2 _timerBasePosition;
+    private Color _timerBaseColor;
+    private float _timerShakePhase;
+    private float _timerShakeClock;
+    private float _timerFlashClock;
+    private float _timerShakeStrength;
 
     [Space (25)]
     public bool UseLifeSystem;
@@ -159,7 +245,6 @@ public class SuikaManager : MonoBehaviour
     [SerializeField] private List<GatshaActions> gatshaActions = new List<GatshaActions>();
     [SerializeField] private Camera gameplayCamera;
     [SerializeField] private Transform ballParent;
-    [SerializeField] private bool startAutomatically = true;
     [SerializeField, Min(0f)] private float startDelay;
 
     [Header("Delai entre deux sequences")]
@@ -222,17 +307,44 @@ public class SuikaManager : MonoBehaviour
     private void Start()
     {
         _hasStarted = true;
-        if (startAutomatically) StartGame();
+        // Traiter ici les demandes recues avant le Start de ce manager.
+        if (_startPending || IsGameRunning || IsDefeated) return;
+        if (startAutomatically || _startRequested)
+        {
+            _startRequested = false;
+            StartGame();
+        }
         else
         {
+            InitializeCountdownVisuals();
             ResetPlayerLife();
             ResetGameTimer();
+            if (AnimateStartRestart)
+                Debug.LogWarning("SuikaManager : Start Automatically est decoche. Appeler StartGame() pour lancer la partie et son decompte.", this);
         }
+    }
+
+    private void OnEnable()
+    {
+        // Start n'est appele qu'une fois par Unity, meme apres une reactivation.
+        if (_instance == this && _hasStarted && startAutomatically
+            && !_startPending && !IsGameRunning && !IsDefeated)
+            StartGame();
     }
 
     public void StartGame()
     {
+        if (!isActiveAndEnabled) return;
+        // Attendre que tous les Awake de la scene aient initialise leurs singletons.
+        if (!_hasStarted)
+        {
+            _startRequested = true;
+            return;
+        }
+        // Evite deux lancements dans la meme frame (Start + UnityEvent).
+        if (_startPending && !_pauseRequested) return;
         StopGame();
+        InitializeCountdownVisuals();
         for (int i = _liveBalls.Count - 1; i >= 0; i--)
         {
             if (_liveBalls[i] != null && _liveBalls[i].IsActionBall) RecycleBall(_liveBalls[i]);
@@ -246,51 +358,385 @@ public class SuikaManager : MonoBehaviour
         ResetGameTimer();
         UpdateNextActionTimer();
         actionCountdown = Mathf.Max(0f, startDelay);
-        IsGameRunning = true;
+        _startPending = true;
+        _gamePhysics = PhysicsManager.Instance;
 
         if (gameplayCamera == null) gameplayCamera = Camera.main;
-        if (BaseEntity == null || gameplayCamera == null || PhysicsManager.Instance == null)
+        if (BaseEntity == null || gameplayCamera == null || _gamePhysics == null)
         {
             StopSpawning("aucun Base Entity, une camera et un PhysicsManager avant StartGame");
-            return;
+        }
+        else
+        {
+            PreparePool();
+            _spawningAfterCountdown = true;
         }
 
-        PreparePool();
-        IsSpawning = true;
-
-        TimerSlider.gameObject.SetActive(UseGameTimer);
+        if (TimerSlider != null) TimerSlider.gameObject.SetActive(UseGameTimer);
 
         foreach (var heart in HeartUiByOrderList)
         {
-            heart.transform.parent.gameObject.SetActive(UseLifeSystem);
+            if (heart != null && heart.transform.parent != null)
+                heart.transform.parent.gameObject.SetActive(UseLifeSystem);
         }
 
+        BeginStartCountdown(InitialCountdownDelay);
     }
 
     public void StopGame()
     {
+        CancelCountdownAnimations();
+        _pauseRequested = false;
+        _startPending = false;
+        _spawningAfterCountdown = false;
+        _isEnding = false;
+        ApplyPauseState(false);
+        StopTimerAnimation();
         IsGameRunning = false;
         IsSpawning = false;
         _currentActions = null;
         _currentActionIndex = 0;
     }
     
+    // La pause du menu est distincte de l'attente de GoStart.
+    // Brancher les boutons Pause/Reprendre uniquement sur SetPause(true/false).
     public void SetPause(bool value)
     {
-        IsPaused = value;
+        if (IsDefeated || _isEnding || !isActiveAndEnabled) return;
+        if (value)
+        {
+            _pauseRequested = true;
+            HoldGameplay();
+            CancelCountdownAnimations();
+            return;
+        }
 
+        // Un double clic sur Reprendre ne relance pas le decompte.
+        if (!_pauseRequested) return;
+        _pauseRequested = false;
+        if (IsGameRunning || _startPending) BeginStartCountdown();
+        else ApplyPauseState(false);
+    }
+
+    private void ApplyPauseState(bool value)
+    {
+        IsPaused = value;
+        if (value) SuspendGameplayPhysics();
+        else ReleaseGameplayPhysics();
         if (_scoreScaleSequence != null && _scoreScaleSequence.IsActive())
         {
-            if (value)
-                _scoreScaleSequence.Pause();
-            else
-                _scoreScaleSequence.Play();
+            if (value) _scoreScaleSequence.Pause();
+            else _scoreScaleSequence.Play();
         }
     }
 
+    private void HoldGameplay()
+    {
+        if (IsGameRunning)
+        {
+            _spawningAfterCountdown = IsSpawning;
+            _startPending = true;
+        }
+        IsGameRunning = false;
+        IsSpawning = false;
+        ApplyPauseState(true);
+    }
+
+    private void SuspendGameplayPhysics()
+    {
+        if (_gamePhysics == null) _gamePhysics = PhysicsManager.Instance;
+        if (_gamePhysics == null) return;
+        if (_suspendedPhysics != _gamePhysics)
+        {
+            ReleaseGameplayPhysics();
+            _suspendedPhysics = _gamePhysics;
+            _physicsWasEnabled = _gamePhysics.enabled;
+        }
+
+        _suspendedPhysics.SetPause(true);
+        // SetPause(false) depuis un ancien UnityEvent ne peut plus relancer FixedUpdate.
+        // Les entites et leurs vitesses sont conservees.
+        _suspendedPhysics.enabled = false;
+    }
+
+    private void ReleaseGameplayPhysics()
+    {
+        if (_suspendedPhysics != null)
+        {
+            _suspendedPhysics.SetPause(false);
+            _suspendedPhysics.enabled = _physicsWasEnabled;
+        }
+        _suspendedPhysics = null;
+    }
+
+    private void InitializeCountdownVisuals()
+    {
+        // Les objets deja connus conservent leur taille originale dans le cache.
+        GetCountdownVisual(Go3);
+        GetCountdownVisual(Go2);
+        GetCountdownVisual(Go1);
+        GetCountdownVisual(GoStart);
+        GetCountdownVisual(GoEnd);
+        HideCountdownVisuals();
+    }
+
+    private CountdownVisual GetCountdownVisual(GameObject target)
+    {
+        if (target == null) return null;
+        // Ne jamais ajouter un CanvasGroup sur un prefab asset par erreur.
+        if (!target.scene.IsValid()) return null;
+        if (_countdownVisuals.TryGetValue(target, out CountdownVisual visual)) return visual;
+        if (target == gameObject || transform.IsChildOf(target.transform))
+        {
+            Debug.LogWarning("SuikaManager : un visuel de decompte ne doit pas contenir le manager.", target);
+            return null;
+        }
+
+        CanvasGroup group = target.GetComponent<CanvasGroup>();
+        if (group == null) group = target.AddComponent<CanvasGroup>();
+        group.interactable = false;
+        group.blocksRaycasts = false;
+        visual = new CountdownVisual
+        {
+            Target = target,
+            Group = group,
+            BaseScale = target.transform.localScale
+        };
+        _countdownVisuals.Add(target, visual);
+        return visual;
+    }
+
+    private void ShowCountdownVisual(CountdownVisual visual, float initialScale)
+    {
+        if (visual == null || visual.Target == null || visual.Group == null) return;
+        if (CountdownRoot != null)
+        {
+            CountdownRoot.SetActive(true);
+            CanvasGroup rootGroup = CountdownRoot.GetComponent<CanvasGroup>();
+            if (rootGroup != null) rootGroup.alpha = 1f;
+        }
+        visual.Group.alpha = 0f;
+        visual.Target.transform.localScale = visual.BaseScale * initialScale;
+        visual.Target.SetActive(true);
+        if (!visual.Target.activeInHierarchy)
+            Debug.LogWarning("SuikaManager : " + visual.Target.name
+                + " est cache par un parent desactive. Activer son conteneur ou renseigner Countdown Root.", visual.Target);
+    }
+
+    private static void HideCountdownVisual(CountdownVisual visual)
+    {
+        if (visual == null || visual.Target == null) return;
+        if (visual.Group != null) visual.Group.alpha = 0f;
+        visual.Target.transform.localScale = visual.BaseScale;
+        visual.Target.SetActive(false);
+    }
+
+    private void HideCountdownVisuals()
+    {
+        foreach (CountdownVisual visual in _countdownVisuals.Values)
+            HideCountdownVisual(visual);
+    }
+
+    private void AppendCountdownVisual(Sequence sequence, CountdownVisual visual,
+        CountdownAnimationSettings settings, bool visibilityCallbacks = true)
+    {
+        if (visual == null || visual.Target == null || visual.Group == null)
+        {
+            sequence.AppendInterval(settings.Duration);
+            return;
+        }
+
+        float fadeIn = Mathf.Max(0.01f, settings.FadeInDuration);
+        float fadeOut = Mathf.Max(0.01f, settings.FadeOutDuration);
+        float initialScale = Mathf.Max(1f, settings.InitialScaleMultiplier);
+        Vector3 finalScale = visual.BaseScale * Mathf.Clamp01(settings.FinalScaleMultiplier);
+
+        if (visibilityCallbacks)
+            sequence.AppendCallback(() => ShowCountdownVisual(visual, initialScale));
+        sequence.Append(visual.Target.transform.DOScale(visual.BaseScale, fadeIn)
+            .From(visual.BaseScale * initialScale, false).SetEase(settings.AppearEase));
+        sequence.Join(visual.Group.DOFade(1f, fadeIn).From(0f, false).SetEase(Ease.Linear));
+        sequence.AppendInterval(Mathf.Max(0f, settings.HoldDuration));
+        sequence.Append(visual.Target.transform.DOScale(finalScale, fadeOut)
+            .From(visual.BaseScale, false).SetEase(settings.DisappearEase));
+        sequence.Join(visual.Group.DOFade(0f, fadeOut).From(1f, false).SetEase(Ease.Linear));
+        if (visibilityCallbacks)
+            sequence.AppendCallback(() => HideCountdownVisual(visual));
+    }
+
+    private void BeginStartCountdown(float initialDelay = 0f)
+    {
+        HoldGameplay();
+        CancelCountdownAnimations();
+        initialDelay = IsPositiveFinite(initialDelay) ? initialDelay : 0f;
+        if (!AnimateStartRestart && initialDelay <= 0f)
+        {
+            CompleteStartCountdown();
+            return;
+        }
+
+        // Ne pas sauter silencieusement le decompte si l'Inspector est incomplet.
+        if (AnimateStartRestart && !ValidateStartCountdown())
+        {
+            _pauseRequested = true;
+            return;
+        }
+
+        if (StartRestartAnimation == null) StartRestartAnimation = new CountdownAnimationSettings();
+        Sequence sequence = DOTween.Sequence();
+        _startCountdownSequence = sequence;
+        sequence.SetUpdate(true).SetAutoKill(true).SetRecyclable(false).SetEase(Ease.Linear).Pause();
+        // Meme sequence que le decompte : l'attente est annulee avec lui en cas de pause/arret.
+        if (initialDelay > 0f) sequence.AppendInterval(initialDelay);
+        if (AnimateStartRestart)
+        {
+            AppendCountdownVisual(sequence, GetCountdownVisual(Go3), StartRestartAnimation);
+            AppendCountdownVisual(sequence, GetCountdownVisual(Go2), StartRestartAnimation);
+            AppendCountdownVisual(sequence, GetCountdownVisual(Go1), StartRestartAnimation);
+            AppendCountdownVisual(sequence, GetCountdownVisual(GoStart), StartRestartAnimation);
+        }
+        sequence.OnComplete(() =>
+        {
+            if (_startCountdownSequence != sequence) return;
+            _startCountdownSequence = null;
+            CompleteStartCountdown();
+        });
+        sequence.Play();
+    }
+
+    private bool ValidateStartCountdown()
+    {
+        // '&' permet d'afficher tous les champs manquants en une seule tentative.
+        bool valid = ValidateCountdownObject(Go3, nameof(Go3))
+            & ValidateCountdownObject(Go2, nameof(Go2))
+            & ValidateCountdownObject(Go1, nameof(Go1))
+            & ValidateCountdownObject(GoStart, nameof(GoStart));
+        return valid;
+    }
+
+    private bool ValidateCountdownObject(GameObject target, string fieldName)
+    {
+        if (target == null)
+        {
+            Debug.LogError("SuikaManager : renseigner " + fieldName
+                + " dans animation start/restart. La partie reste en attente.", this);
+            return false;
+        }
+        if (!target.scene.IsValid())
+        {
+            Debug.LogError("SuikaManager : " + fieldName
+                + " doit etre un objet UI de la Hierarchy, pas un prefab du Project.", this);
+            return false;
+        }
+        if (GetCountdownVisual(target) == null) return false;
+        if (target.GetComponentInParent<Canvas>(true) == null)
+        {
+            Debug.LogError("SuikaManager : placer " + fieldName + " sous un Canvas.", target);
+            return false;
+        }
+        return true;
+    }
+
+    private void CompleteStartCountdown()
+    {
+        if (_pauseRequested || IsDefeated || !isActiveAndEnabled) return;
+        _startPending = false;
+        IsGameRunning = true;
+        IsSpawning = _spawningAfterCountdown;
+        _spawningAfterCountdown = false;
+        ApplyPauseState(false);
+        // Si on reprend dans les dernieres secondes, retrouver le bon chiffre.
+        UpdateEndCountdown();
+    }
+
+    private void UpdateEndCountdown()
+    {
+        if (!AnimateEnd || !UseGameTimer || IsPaused || IsDefeated)
+        {
+            CancelEndDigit();
+            return;
+        }
+
+        if (EndAnimation == null) EndAnimation = new CountdownAnimationSettings();
+        float stepDuration = EndAnimation.Duration;
+        float elapsed = stepDuration * 3f - remainingGameTime;
+        if (elapsed < 0f || remainingGameTime <= 0f)
+        {
+            CancelEndDigit();
+            return;
+        }
+
+        int index = Mathf.Clamp(Mathf.FloorToInt(elapsed / stepDuration), 0, 2);
+        if (_endDigitIndex != index)
+        {
+            CancelEndDigit();
+            _endDigitIndex = index;
+            GameObject target = index == 0 ? Go3 : index == 1 ? Go2 : Go1;
+            _endDigitVisual = GetCountdownVisual(target);
+            if (_endDigitVisual != null)
+            {
+                ShowCountdownVisual(_endDigitVisual, Mathf.Max(1f, EndAnimation.InitialScaleMultiplier));
+                _endDigitSequence = DOTween.Sequence();
+                _endDigitSequence.SetAutoKill(false).SetRecyclable(false).SetEase(Ease.Linear).Pause();
+                // La visibilite est geree explicitement : Goto peut sauter les callbacks.
+                AppendCountdownVisual(_endDigitSequence, _endDigitVisual, EndAnimation, false);
+            }
+        }
+
+        // Le timer pilote directement le tween : pas de derive en cas de pause ou de lag.
+        if (_endDigitSequence != null)
+            _endDigitSequence.Goto(elapsed - index * stepDuration, false);
+    }
+
+    private void CancelEndDigit()
+    {
+        _endDigitSequence?.Kill();
+        _endDigitSequence = null;
+        HideCountdownVisual(_endDigitVisual);
+        _endDigitVisual = null;
+        _endDigitIndex = -1;
+    }
+
+    private void CancelCountdownAnimations()
+    {
+        _startCountdownSequence?.Kill();
+        _startCountdownSequence = null;
+        _endAnimationSequence?.Kill();
+        _endAnimationSequence = null;
+        CancelEndDigit();
+        HideCountdownVisuals();
+    }
+
+    private void PlayEndAnimation(bool resultsSaved)
+    {
+        CountdownVisual visual = AnimateEnd ? GetCountdownVisual(GoEnd) : null;
+        if (visual == null)
+        {
+            CompleteEndAnimation(resultsSaved);
+            return;
+        }
+
+        if (EndAnimation == null) EndAnimation = new CountdownAnimationSettings();
+        _endAnimationSequence = DOTween.Sequence();
+        _endAnimationSequence.SetUpdate(true).SetRecyclable(false).SetEase(Ease.Linear);
+        AppendCountdownVisual(_endAnimationSequence, visual, EndAnimation);
+        _endAnimationSequence.OnComplete(() =>
+        {
+            _endAnimationSequence = null;
+            CompleteEndAnimation(resultsSaved);
+        });
+    }
+
+    private void CompleteEndAnimation(bool resultsSaved)
+    {
+        _isEnding = false;
+        if (resultsSaved) TransitionToScore();
+    }
+
+
     private void Update()
     {
-        if (IsPaused) return;
+        if (IsPaused || _startPending || _startCountdownSequence != null) return;
         UpdateDisplayedScore(Time.unscaledDeltaTime);
         if (!IsGameRunning || Time.deltaTime <= 0f) return;
         gameTime += Time.deltaTime;
@@ -341,6 +787,7 @@ public class SuikaManager : MonoBehaviour
 
     private void ResetGameTimer()
     {
+        StopTimerAnimation();
         _initialGameDuration = IsPositiveFinite(GameDuration)
             ? Mathf.Max(0.01f, GameDuration) : 120f;
         remainingGameTime = _initialGameDuration;
@@ -357,10 +804,20 @@ public class SuikaManager : MonoBehaviour
 
     private void UpdateGameTimer(float deltaTime)
     {
-        if (!UseGameTimer || IsDefeated) return;
+        if (!UseGameTimer || IsDefeated)
+        {
+            StopTimerAnimation();
+            CancelEndDigit();
+            return;
+        }
         remainingGameTime = Mathf.Max(0f, remainingGameTime - deltaTime);
         RefreshTimerSlider();
         if (remainingGameTime <= 0f) EndGame();
+        else
+        {
+            UpdateTimerAnimation(deltaTime);
+            UpdateEndCountdown();
+        }
     }
 
     public void RefreshTimerSlider()
@@ -369,23 +826,113 @@ public class SuikaManager : MonoBehaviour
             TimerSlider.SetValueWithoutNotify(GameTimerProgress);
     }
 
+    
+    private void UpdateTimerAnimation(float deltaTime)
+    {
+        if (!AnimateTimer || TimerSlider == null || !TimerSlider.gameObject.activeInHierarchy)
+        {
+            StopTimerAnimation();
+            return;
+        }
+
+        if (_timerShakeSequence == null)
+        {
+            _timerShakeRect = TimerShakeTarget != null
+                ? TimerShakeTarget : TimerSlider.transform as RectTransform;
+            if (_timerShakeRect == null) return;
+            _timerBasePosition = _timerShakeRect.anchoredPosition;
+            _timerFlashGraphic = TimerFlashTarget;
+            if (_timerFlashGraphic == null && TimerSlider.fillRect != null)
+                _timerFlashGraphic = TimerSlider.fillRect.GetComponent<Graphic>();
+            if (_timerFlashGraphic != null) _timerBaseColor = _timerFlashGraphic.color;
+
+            _timerShakePhase = 0f;
+            _timerShakeSequence = DOTween.Sequence();
+            _timerShakeSequence.SetAutoKill(false).SetRecyclable(false).Pause();
+            _timerShakeSequence.Append(DOTween.To(
+                () => _timerShakePhase, ApplyTimerShake, 1f, 1f).SetEase(Ease.Linear));
+            _timerShakeSequence.SetEase(Ease.Linear);
+        }
+
+        float elapsedProgress = 1f - GameTimerProgress;
+        _timerShakeStrength = Mathf.Max(0f, TimerShakeMaxStrength) * elapsedProgress * elapsedProgress;
+        float shakeHz = Mathf.Lerp(Mathf.Max(0.1f, TimerShakeStartFrequency),
+            Mathf.Max(TimerShakeStartFrequency, TimerShakeEndFrequency), elapsedProgress);
+        _timerShakeClock = Mathf.Repeat(_timerShakeClock + deltaTime * shakeHz, 1f);
+        _timerShakeSequence.Goto(_timerShakeClock, false);
+
+        float flashStart = Mathf.Clamp(TimerFlashStartProgress, 0f, 0.99f);
+        if (elapsedProgress < flashStart || _timerFlashGraphic == null)
+        {
+            _timerFlashClock = 0f;
+            if (_timerFlashGraphic != null) _timerFlashGraphic.color = _timerBaseColor;
+            return;
+        }
+
+        if (_timerFlashSequence == null)
+        {
+            Color warningColor = TimerWarningColor;
+            warningColor.a = _timerBaseColor.a;
+            _timerFlashSequence = DOTween.Sequence();
+            _timerFlashSequence.SetAutoKill(false).SetRecyclable(false).Pause();
+            _timerFlashSequence.Append(_timerFlashGraphic.DOColor(warningColor, 0.5f)
+                .SetEase(Ease.InOutSine));
+            _timerFlashSequence.Append(_timerFlashGraphic.DOColor(_timerBaseColor, 0.5f)
+                .SetEase(Ease.InOutSine));
+            _timerFlashSequence.SetEase(Ease.Linear);
+        }
+
+        float urgency = Mathf.InverseLerp(flashStart, 1f, elapsedProgress);
+        float flashHz = Mathf.Lerp(Mathf.Max(0.1f, TimerFlashStartFrequency),
+            Mathf.Max(TimerFlashStartFrequency, TimerFlashEndFrequency), urgency);
+        float flashDelta = Mathf.Min(deltaTime,
+            Mathf.Max(0f, (elapsedProgress - flashStart) * _initialGameDuration));
+        _timerFlashClock = Mathf.Repeat(_timerFlashClock + flashDelta * flashHz, 1f);
+        _timerFlashSequence.Goto(_timerFlashClock, false);
+    }
+
+    private void ApplyTimerShake(float phase)
+    {
+        _timerShakePhase = phase;
+        if (_timerShakeRect == null) return;
+        float angle = phase * Mathf.PI * 2f;
+        Vector2 offset = new Vector2(Mathf.Sin(angle), Mathf.Sin(angle * 2f) * 0.45f);
+        _timerShakeRect.anchoredPosition = _timerBasePosition + offset * _timerShakeStrength;
+    }
+
+    private void StopTimerAnimation()
+    {
+        _timerShakeSequence?.Kill();
+        _timerFlashSequence?.Kill();
+        _timerShakeSequence = null;
+        _timerFlashSequence = null;
+        if (_timerShakeRect != null) _timerShakeRect.anchoredPosition = _timerBasePosition;
+        if (_timerFlashGraphic != null) _timerFlashGraphic.color = _timerBaseColor;
+        _timerShakeRect = null;
+        _timerFlashGraphic = null;
+        _timerShakeClock = 0f;
+        _timerFlashClock = 0f;
+        _timerShakePhase = 0f;
+        _timerShakeStrength = 0f;
+    }
+
     private void EndGame()
     {
-        if (IsDefeated) return;
+        if (IsDefeated || _isEnding) return;
         IsDefeated = true;
         regenerationCooldownRemaining = 0f;
         regenerationProgress = 0f;
         StopGame();
-        
+        _isEnding = true;
+        ApplyPauseState(true);
+
+        // Capturer les resultats a zero, avant d'attendre l'animation de GoEnd.
         int[] ballCounts = GetBallCountsOnScreen();
-        if (!SaveSystem.SaveGameResults(currentScore, token, ballCounts))
-        {
+        bool resultsSaved = SaveSystem.SaveGameResults(currentScore, token, ballCounts);
+        if (!resultsSaved)
             Debug.LogError("SuikaManager : resultats non sauvegardes, transition vers le loot annulee.", this);
-            UpdateHeartUI();
-            return;
-        }
         UpdateHeartUI();
-        TransitionToScore();
+        PlayEndAnimation(resultsSaved);
     }
 
     public int[] GetBallCountsOnScreen()
@@ -885,7 +1432,7 @@ public class SuikaManager : MonoBehaviour
 
     private void OnDisable()
     {
-        StopGame();
+        if (_instance == this) StopGame();
     }
 
     [Header("Debug")] 
@@ -909,7 +1456,7 @@ public class SuikaManager : MonoBehaviour
 
     public void ReloadCurrentScene()
     {
-        _restartAfterReload = IsGameRunning;
+        _restartAfterReload = IsGameRunning || _startPending;
         StopGame();
         SceneManager.LoadScene(SceneManager.GetActiveScene().name);
     }
@@ -931,7 +1478,10 @@ public class SuikaManager : MonoBehaviour
 
     private void OnDestroy()
     {
+        CancelCountdownAnimations();
+        StopTimerAnimation();
         if (_instance != this) return;
+        ReleaseGameplayPhysics();
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (_poolRoot != null) Destroy(_poolRoot.gameObject);
         _instance = null;
@@ -963,7 +1513,7 @@ public class SuikaManager : MonoBehaviour
     
     public GatshaBallEntity SpawnBall(int level, Vector3 position, Transform parent)
     {
-        if (IsPaused) return null;
+        if (IsPaused || _startPending || IsDefeated) return null;
         if (!TryGetValidBallState(level, out _)) return null;
         
 
@@ -1026,7 +1576,7 @@ public class SuikaManager : MonoBehaviour
 
     public bool TryMerge(GatshaBallEntity first, GatshaBallEntity second, Vector3 contactPoint)
     {
-        if (IsPaused || IsDefeated) return false;
+        if (IsPaused || _startPending || IsDefeated) return false;
         if (first == null || second == null || first == second) return false;
         if (!first.CanMerge || !second.CanMerge) return false;
         if (first.Owner != this || second.Owner != this) return false;

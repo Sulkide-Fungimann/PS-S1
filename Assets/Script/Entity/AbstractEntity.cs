@@ -20,6 +20,18 @@ public abstract class AbstractEntity : MonoBehaviour
     [Header("Entity Collider Settings")]
     [SerializeField, Min(0.001f)] private float _radius = 0.2f;
 
+    [Header("Contact Friction")]
+
+    [SerializeField, Min(0f)] private float staticFriction = 0.6f;
+
+    [SerializeField, Min(0f)] private float dynamicFriction = 0.45f;
+
+    [SerializeField, Min(0f)] private float rollingResistance = 0.02f;
+
+    public float StaticFriction => Mathf.Max(0f, staticFriction);
+    public float DynamicFriction => Mathf.Clamp(dynamicFriction, 0f, StaticFriction);
+    public float RollingResistance => Mathf.Max(0f, rollingResistance);
+
     [Header("Visual Settings")]
     [SerializeField] private MeshRenderer visualRenderer;
     public MeshRenderer VisualRenderer

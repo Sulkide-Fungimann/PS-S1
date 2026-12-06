@@ -90,6 +90,13 @@ public class PhysicsManager : MonoBehaviour
     [SerializeField] private bool useCeiling = false;
 
     [SerializeField, Min(0.001f)] private float containerHeight = 6f;
+
+    [Header("World Contact Friction")]
+    [SerializeField, Min(0f)] private float worldStaticFriction = 0.6f;
+    [SerializeField, Min(0f)] private float worldDynamicFriction = 0.45f;
+    [SerializeField, Min(0f)] private float worldRollingResistance = 0.02f;
+
+    private const float RigidContactSkin = 0.00001f;
     
 
     [Header("Debug")]
@@ -343,6 +350,8 @@ public class PhysicsManager : MonoBehaviour
         
         float dt = Time.fixedDeltaTime / stepCount;
 
+        for (int i = 0; i < entityCount; i++) _simulationEntities[i].BeginRotationFrame();
+
         for (int step = 0; step < stepCount; step++)
         {
             for (int i = 0; i < entityCount; i++)
@@ -386,12 +395,14 @@ public class PhysicsManager : MonoBehaviour
             }
 
             for (int i = 0; i < softBodyCount; i++) _softBodyEntities[i].EndSubstep(dt);
+            for (int i = 0; i < entityCount; i++) _simulationEntities[i].IntegrateRotation(dt);
         }
 
         for (int i = 0; i < entityCount; i++)
         {
             ActiveEntity entity = _simulationEntities[i];
             entity.transform.position = entity.Position;
+            entity.UpdateRotationVisual();
         }
 
 
@@ -487,7 +498,7 @@ public class PhysicsManager : MonoBehaviour
         {
             ActiveEntity firstEntity = _simulationEntities[i];
             
-            float searchRadius = firstEntity.Radius + maxRadius;
+            float searchRadius = firstEntity.Radius + maxRadius + RigidContactSkin;
             int neighbourCount = _spatialHash.Query(i, searchRadius);
 
             for (int neighbour = 0; neighbour < neighbourCount; neighbour++)
@@ -530,21 +541,18 @@ public class PhysicsManager : MonoBehaviour
     {
         if (active.IsKinematic || !CanLayersCollide(active, passive)) return;
         Vector3 freePositionAxes = new Vector3(active.PositionConstraint.X ? 0f : 1f, active.PositionConstraint.Y ? 0f : 1f, active.PositionConstraint.Z ? 0f : 1f);
-        if (!passive.TryGetContact(active.Position, active.Radius, active.Velocity, freePositionAxes, out Vector3 normal, out float penetration, out Vector3 contactPoint)) return;
+        if (!passive.TryGetContact(active.Position, active.Radius + RigidContactSkin, active.Velocity,
+            freePositionAxes, out Vector3 normal, out float penetration, out Vector3 contactPoint)) return;
+        penetration = Mathf.Max(0f, penetration - RigidContactSkin);
 
         Vector3 correction = Vector3.Scale(normal, freePositionAxes);
         float positionResponse = Vector3.Dot(correction, normal);
         if (positionResponse > 0.000001f) active.Position += correction * (penetration / positionResponse);
         RecordCollision(active, passive, contactPoint);
 
-        float normalVelocity = Vector3.Dot(active.Velocity, normal);
-        
-        if (normalVelocity >= 0f) return;
-        Vector3 velocityResponse = new Vector3(active.VelocityConstraint.X ? 0f : normal.x, active.VelocityConstraint.Y ? 0f : normal.y, active.VelocityConstraint.Z ? 0f : normal.z);
-        float normalResponse = Vector3.Dot(velocityResponse, normal);
-        if (normalResponse <= 0.000001f) return;
-        float bounce = -normalVelocity < BounceThreshold ? 0f : restitution;
-        active.Velocity -= velocityResponse * ((1f + bounce) * normalVelocity / normalResponse);
+   
+        ResolveRigidContact(active, null, normal, -normal * active.Radius, Vector3.zero,
+            passive.StaticFriction, passive.DynamicFriction, passive.RollingResistance);
     }
     
     private void HandleActiveCollision(ActiveEntity firstEntity, ActiveEntity nextEntity)
@@ -555,7 +563,8 @@ public class PhysicsManager : MonoBehaviour
         float distanceSquared = delta.sqrMagnitude;
         float radiusSum = firstEntity.Radius + nextEntity.Radius;
         
-        if (distanceSquared > radiusSum * radiusSum) return;
+        float contactDistance = radiusSum + RigidContactSkin;
+        if (distanceSquared > contactDistance * contactDistance) return;
 
         float distance;
         Vector3 normal;
@@ -588,7 +597,7 @@ public class PhysicsManager : MonoBehaviour
         Vector3 positionResponse1 = FreeAxes(normal, firstEntity.PositionConstraint) * inverseMass1;
         Vector3 positionResponse2 = FreeAxes(normal, nextEntity.PositionConstraint) * inverseMass2;
         float positionResponse = Vector3.Dot(normal, positionResponse1 + positionResponse2);
-        float penetration = radiusSum - distance;
+        float penetration = Mathf.Max(0f, radiusSum - distance);
         if (positionResponse > 0.000001f)
         {
             firstEntity.Position -= positionResponse1 * (penetration / positionResponse);
@@ -597,18 +606,10 @@ public class PhysicsManager : MonoBehaviour
 
         Vector3 contactPoint = firstEntity.Position + normal * firstEntity.Radius;
         RecordCollision(firstEntity, nextEntity, contactPoint);
-
-        float closingSpeed = Vector3.Dot(firstEntity.Velocity - nextEntity.Velocity, normal);
-        if (closingSpeed <= 0f) return;
-        Vector3 velocityResponse1 = FreeAxes(normal, firstEntity.VelocityConstraint) * inverseMass1;
-        Vector3 velocityResponse2 = FreeAxes(normal, nextEntity.VelocityConstraint) * inverseMass2;
-        float velocityResponse = Vector3.Dot(normal, velocityResponse1 + velocityResponse2);
-        if (velocityResponse <= 0.000001f) return;
-
-        float bounce = closingSpeed < BounceThreshold ? 0f : Mathf.Clamp01(restitution);
-        float impulse = (1f + bounce) * closingSpeed / velocityResponse;
-        if (!firstEntity.IsKinematic) firstEntity.Velocity -= velocityResponse1 * impulse;
-        if (!nextEntity.IsKinematic) nextEntity.Velocity += velocityResponse2 * impulse;
+        
+        ResolveRigidContact(firstEntity, nextEntity, -normal,
+            normal * firstEntity.Radius, -normal * nextEntity.Radius,
+            nextEntity.StaticFriction, nextEntity.DynamicFriction, nextEntity.RollingResistance);
     }
 
     private void HandleSoftBodyActiveCollision(SoftBodyEntity soft, ActiveEntity active, float dt)
@@ -629,15 +630,125 @@ public class PhysicsManager : MonoBehaviour
         }
         RecordCollision(soft, active, contact.Point);
 
-        float relativeSpeed = Vector3.Dot(active.Velocity - soft.GetSurfaceVelocity(contact), normal);
+        Vector3 offset = -normal * active.Radius;
+        float relativeSpeed = Vector3.Dot(active.ContactVelocity(offset) - soft.GetSurfaceVelocity(contact), normal);
         if (relativeSpeed >= 0f) return;
-        Vector3 activeVelocityResponse = FreeAxes(normal, active.VelocityConstraint) * activeInverseMass;
+        Vector3 activeVelocityResponse = active.ContactImpulseResponse(normal, offset);
         float velocityResponse = softInverseMass + Vector3.Dot(normal, activeVelocityResponse);
         if (velocityResponse <= 0.000001f) return;
         float bounce = -relativeSpeed < BounceThreshold ? 0f : Mathf.Clamp01(restitution);
         float impulse = -(1f + bounce) * relativeSpeed / velocityResponse;
-        if (!active.IsKinematic) active.Velocity += activeVelocityResponse * impulse;
+        active.ApplyContactImpulse(normal * impulse, offset);
         soft.ApplySurfaceImpulse(contact, -normal * impulse, dt);
+        
+        Vector3 relativeVelocity = active.ContactVelocity(offset) - soft.GetSurfaceVelocity(contact);
+        Vector3 frictionImpulse = ComputeFrictionImpulse(active, null, offset, Vector3.zero,
+            softInverseMass, normal, relativeVelocity, impulse,
+            MixFriction(active.StaticFriction, soft.StaticFriction),
+            MixFriction(active.DynamicFriction, soft.DynamicFriction));
+        active.ApplyContactImpulse(frictionImpulse, offset);
+        soft.ApplySurfaceImpulse(contact, -frictionImpulse, dt);
+    }
+
+    private static float MixFriction(float first, float second)
+    {
+        return Mathf.Sqrt(Mathf.Max(0f, first) * Mathf.Max(0f, second));
+    }
+
+    private static Vector3 RelativeContactResponse(ActiveEntity first, ActiveEntity second,
+        Vector3 firstOffset, Vector3 secondOffset, Vector3 impulse, float surfaceInverseMass = 0f)
+    {
+        Vector3 response = first.ContactImpulseResponse(impulse, firstOffset);
+        if (second != null) response += second.ContactImpulseResponse(impulse, secondOffset);
+        return response + impulse * surfaceInverseMass;
+    }
+
+    private void ResolveRigidContact(ActiveEntity first, ActiveEntity second,
+        Vector3 normal, Vector3 firstOffset, Vector3 secondOffset,
+        float otherStaticFriction, float otherDynamicFriction, float otherRollingResistance)
+    {
+        Vector3 relativeVelocity = first.ContactVelocity(firstOffset);
+        if (second != null) relativeVelocity -= second.ContactVelocity(secondOffset);
+        float normalVelocity = Vector3.Dot(relativeVelocity, normal);
+        if (normalVelocity >= 0f) return;
+
+        float normalResponse = Vector3.Dot(normal,
+            RelativeContactResponse(first, second, firstOffset, secondOffset, normal));
+        if (normalResponse <= 1e-9f) return;
+        float bounce = -normalVelocity < BounceThreshold ? 0f : Mathf.Clamp01(restitution);
+        float normalImpulse = -(1f + bounce) * normalVelocity / normalResponse;
+
+        first.ApplyContactImpulse(normal * normalImpulse, firstOffset);
+        if (second != null) second.ApplyContactImpulse(-normal * normalImpulse, secondOffset);
+        
+        ApplyRollingResistance(first, second, normal, normalImpulse, otherRollingResistance);
+
+        relativeVelocity = first.ContactVelocity(firstOffset);
+        if (second != null) relativeVelocity -= second.ContactVelocity(secondOffset);
+        Vector3 frictionImpulse = ComputeFrictionImpulse(first, second, firstOffset, secondOffset,
+            0f, normal, relativeVelocity, normalImpulse,
+            MixFriction(first.StaticFriction, otherStaticFriction),
+            MixFriction(first.DynamicFriction, otherDynamicFriction));
+        first.ApplyContactImpulse(frictionImpulse, firstOffset);
+        if (second != null) second.ApplyContactImpulse(-frictionImpulse, secondOffset);
+    }
+
+    private static Vector3 ComputeFrictionImpulse(ActiveEntity first, ActiveEntity second,
+        Vector3 firstOffset, Vector3 secondOffset, float surfaceInverseMass,
+        Vector3 normal, Vector3 relativeVelocity, float normalImpulse, float staticMu, float dynamicMu)
+    {
+        if (normalImpulse <= 0f || staticMu <= 0f) return Vector3.zero;
+        Vector3 slip = relativeVelocity - normal * Vector3.Dot(relativeVelocity, normal);
+        float slipSpeed = slip.magnitude;
+        if (slipSpeed <= 1e-7f) return Vector3.zero;
+
+        Vector3 tangent = slip / slipSpeed;
+        Vector3 response = RelativeContactResponse(first, second, firstOffset, secondOffset, tangent, surfaceInverseMass);
+        float k11 = Vector3.Dot(tangent, response);
+        if (k11 <= 1e-9f) return Vector3.zero;
+
+        Vector3 stopImpulse = -tangent * (slipSpeed / k11);
+        Vector3 bitangent = Vector3.Cross(normal, tangent);
+        float k12 = Vector3.Dot(bitangent, response);
+        if (Mathf.Abs(k12) > 1e-6f * k11)
+        {
+            float k22 = Vector3.Dot(bitangent, RelativeContactResponse(first, second,
+                firstOffset, secondOffset, bitangent, surfaceInverseMass));
+            float determinant = k11 * k22 - k12 * k12;
+            if (determinant > 1e-6f * k11 * k22)
+                stopImpulse = (-tangent * k22 + bitangent * k12) * (slipSpeed / determinant);
+        }
+
+        float staticLimit = staticMu * normalImpulse;
+        if (stopImpulse.sqrMagnitude <= staticLimit * staticLimit) return stopImpulse;
+
+        float magnitude = Mathf.Min(dynamicMu * normalImpulse, slipSpeed / k11);
+        return -tangent * magnitude;
+    }
+
+    private static void ApplyRollingResistance(ActiveEntity first, ActiveEntity second,
+        Vector3 normal, float normalImpulse, float otherRollingResistance)
+    {
+        float coefficient = MixFriction(first.RollingResistance, otherRollingResistance);
+        if (coefficient <= 0f) return;
+
+        Vector3 relativeSpin = first.AngularVelocity;
+        if (second != null) relativeSpin -= second.AngularVelocity;
+
+        Vector3 rollingSpin = relativeSpin - normal * Vector3.Dot(relativeSpin, normal);
+        float speed = rollingSpin.magnitude;
+        if (speed <= 1e-7f) return;
+        Vector3 axis = rollingSpin / speed;
+        Vector3 response = first.AngularImpulseResponse(axis);
+        if (second != null) response += second.AngularImpulseResponse(axis);
+        float inverseInertia = Vector3.Dot(axis, response);
+        if (inverseInertia <= 1e-9f) return;
+
+        float radius = second != null ? Mathf.Min(first.Radius, second.Radius) : first.Radius;
+        float limit = coefficient * radius * normalImpulse;
+        Vector3 angularImpulse = -axis * Mathf.Min(speed / inverseInertia, limit);
+        first.AddAngularImpulse(angularImpulse);
+        if (second != null) second.AddAngularImpulse(-angularImpulse);
     }
     
     public static bool CanLayersCollide(AbstractEntity first, AbstractEntity second)
@@ -700,10 +811,6 @@ public class PhysicsManager : MonoBehaviour
         }
         entity.IsContained = true;
 
-        Vector3 position = entity.Position;
-        Vector3 velocity = entity.Velocity;
-
-        
         float radius = entity.Radius;
         
         float minX = worldCenterXZ.x - halfWidth + radius;
@@ -714,27 +821,11 @@ public class PhysicsManager : MonoBehaviour
         
         float minY = floorY + radius;
         
-        ConstrainWorldAxis(ref position.x, ref velocity.x, minX, maxX);
-        ConstrainWorldAxis(ref position.z, ref velocity.z, minZ, maxZ);
-        if (useCeiling)
-        {
-            float maxY = floorY + Mathf.Max(0.001f, containerHeight) - radius;
-            ConstrainWorldAxis(ref position.y, ref velocity.y, minY, maxY);
-        }
-        else if (position.y < minY)
-        {
-            position.y = minY;
-            
-            if (velocity.y < 0f)
-            {
-                velocity.y = Bounce(velocity.y);
-            }
-        }
-
-        
-        entity.Position = position;
-        entity.Velocity = velocity;
-        
+        float maxY = useCeiling ? floorY + Mathf.Max(0.001f, containerHeight) - radius
+            : float.PositiveInfinity;
+        ConstrainWorldAxis(entity, Vector3.right, minX, maxX);
+        ConstrainWorldAxis(entity, Vector3.forward, minZ, maxZ);
+        ConstrainWorldAxis(entity, Vector3.up, minY, maxY);
     }
     
     private const float SoftBodyContactSkin = 0.0001f;
@@ -912,22 +1003,29 @@ public class PhysicsManager : MonoBehaviour
         return !useCeiling || position.y <= floorY + Mathf.Max(0.001f, containerHeight) - radius;
     }
 
-    private void ConstrainWorldAxis(ref float position, ref float velocity, float min, float max)
+    private void ConstrainWorldAxis(ActiveEntity entity, Vector3 axis, float min, float max)
     {
+        float position = Vector3.Dot(entity.Position, axis);
         if (min > max)
         {
-            position = (min + max) * 0.5f;
-            velocity = 0f;
+            entity.Position += axis * ((min + max) * 0.5f - position);
+            entity.Velocity -= axis * Vector3.Dot(entity.Velocity, axis);
+            return;
         }
-        else if (position < min)
+
+        float staticMu = Mathf.Max(0f, worldStaticFriction);
+        float dynamicMu = Mathf.Clamp(worldDynamicFriction, 0f, staticMu);
+        if (position <= min + RigidContactSkin)
         {
-            position = min;
-            if (velocity < 0f) velocity = Bounce(velocity);
+            if (position < min) entity.Position += axis * (min - position);
+            ResolveRigidContact(entity, null, axis, -axis * entity.Radius, Vector3.zero,
+                staticMu, dynamicMu, worldRollingResistance);
         }
-        else if (position > max)
+        if (position >= max - RigidContactSkin)
         {
-            position = max;
-            if (velocity > 0f) velocity = Bounce(velocity);
+            if (position > max) entity.Position += axis * (max - position);
+            ResolveRigidContact(entity, null, -axis, axis * entity.Radius, Vector3.zero,
+                staticMu, dynamicMu, worldRollingResistance);
         }
     }
     
@@ -936,12 +1034,6 @@ public class PhysicsManager : MonoBehaviour
         return entity && entity.isActiveAndEnabled;
     }
     
-    private float Bounce(float normalVelocity)
-    {
-        float seuil = Mathf.Abs(normalVelocity) < bounceThreshold ? 0f : restitution;
-        return -normalVelocity * seuil;
-    }
-
     
     
     private void OnDrawGizmos()
