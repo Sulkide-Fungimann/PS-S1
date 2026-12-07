@@ -7,7 +7,7 @@ Material:
   m_CorrespondingSourceObject: {fileID: 0}
   m_PrefabInstance: {fileID: 0}
   m_PrefabAsset: {fileID: 0}
-  m_Name: M_GashaponMachine 1
+  m_Name: M_Piece
   m_Shader: {fileID: -6465566751694194690, guid: d1fe85def547dcc43b7275a130773803, type: 3}
   m_Parent: {fileID: 0}
   m_ModifiedSerializedProperties: 0
@@ -93,7 +93,11 @@ Material:
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SampleTexture2D_eb3711e30a77459aa5bd2f3142837bfb_Texture_1_Texture2D:
-        m_Texture: {fileID: 2800000, guid: f9b1af265abc1bf4680e888f18061ecc, type: 3}
+        m_Texture: {fileID: 0}
+        m_Scale: {x: 1, y: 1}
+        m_Offset: {x: 0, y: 0}
+    - _SampleTexture2D_ec7394a908f946e18c8a9dbe962db1a4_Texture_1_Texture2D:
+        m_Texture: {fileID: 2800000, guid: c5e46a1f2da30e04b9505093d34281d3, type: 3}
         m_Scale: {x: 1, y: 1}
         m_Offset: {x: 0, y: 0}
     - _SampleTexture2D_f62d055210e3415f805de19e1339ef4d_Texture_1_Texture2D:
