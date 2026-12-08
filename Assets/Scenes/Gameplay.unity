@@ -10718,7 +10718,7 @@ MonoBehaviour:
   nextTokenThreshold: 0
   isTokenProgressComplete: 0
   UseGameTimer: 1
-  GameDuration: 120
+  GameDuration: 20
   TimerSlider: {fileID: 458410552}
   remainingGameTime: 0
   startAutomatically: 1
@@ -10815,7 +10815,7 @@ MonoBehaviour:
     Mass: 5
   suikaGameFonction: {fileID: 1783550729}
   gatshaActions:
-  - {fileID: 11400000, guid: ab463efaed1eb0a4ab92b61aaec78ef7, type: 2}
+  - {fileID: 11400000, guid: ea2aa6f97d1fa2b43bc82d92c5cecad4, type: 2}
   gameplayCamera: {fileID: 0}
   ballParent: {fileID: 221683645}
   startDelay: 0
