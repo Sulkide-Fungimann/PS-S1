@@ -4112,8 +4112,21 @@ PrefabInstance:
       propertyPath: m_Name
       value: PF_GashaponMachine
       objectReference: {fileID: 0}
+    - target: {fileID: 8549188509871955472, guid: 26d64856f9ee21741924f482912a3884, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: -0
+      objectReference: {fileID: 0}
+    - target: {fileID: 8549188509871955472, guid: 26d64856f9ee21741924f482912a3884, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.073
+      objectReference: {fileID: 0}
+    - target: {fileID: 8549188509871955472, guid: 26d64856f9ee21741924f482912a3884, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.454
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
-    m_RemovedGameObjects: []
+    m_RemovedGameObjects:
+    - {fileID: 7775412304278463288, guid: 26d64856f9ee21741924f482912a3884, type: 3}
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 26d64856f9ee21741924f482912a3884, type: 3}
