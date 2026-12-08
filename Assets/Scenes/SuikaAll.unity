@@ -7600,6 +7600,10 @@ PrefabInstance:
     serializedVersion: 3
     m_TransformParent: {fileID: 1768662024}
     m_Modifications:
+    - target: {fileID: 588136996269726037, guid: 26d64856f9ee21741924f482912a3884, type: 3}
+      propertyPath: m_CastShadows
+      value: 1
+      objectReference: {fileID: 0}
     - target: {fileID: 2281348480520283792, guid: 26d64856f9ee21741924f482912a3884, type: 3}
       propertyPath: m_LocalPosition.y
       value: 0.696
@@ -7683,6 +7687,14 @@ PrefabInstance:
     - target: {fileID: 8004157586753445848, guid: 26d64856f9ee21741924f482912a3884, type: 3}
       propertyPath: m_Name
       value: PF_GashaponMachine
+      objectReference: {fileID: 0}
+    - target: {fileID: 8549188509871955472, guid: 26d64856f9ee21741924f482912a3884, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: -0.092
+      objectReference: {fileID: 0}
+    - target: {fileID: 8549188509871955472, guid: 26d64856f9ee21741924f482912a3884, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -1.169
       objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
