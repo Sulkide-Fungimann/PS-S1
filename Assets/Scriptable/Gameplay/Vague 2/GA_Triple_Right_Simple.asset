@@ -57,8 +57,8 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 0, y: 3}
-      Min: {x: 6, y: 28}
-      Max: {x: 8, y: 34}
+      Min: {x: -4, y: 30}
+      Max: {x: 6, y: 36}
   - DelayBefore:
       Mode: 0
       Value: 0.9

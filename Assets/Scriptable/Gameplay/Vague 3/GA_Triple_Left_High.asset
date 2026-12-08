@@ -26,7 +26,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 1
+      Max: 2
     Side: 0
     SpawnOffset:
       Mode: 1
@@ -68,7 +68,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 1
+      Max: 2
     Side: 0
     SpawnOffset:
       Mode: 1

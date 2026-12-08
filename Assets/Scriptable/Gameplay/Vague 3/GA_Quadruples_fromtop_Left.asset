@@ -36,8 +36,8 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 8, y: 45}
-      Min: {x: 9, y: 40}
-      Max: {x: 11, y: 45}
+      Min: {x: 5, y: 40}
+      Max: {x: 8, y: 45}
   - DelayBefore:
       Mode: 0
       Value: 0.3
@@ -57,8 +57,8 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 8, y: 45}
-      Min: {x: 9, y: 40}
-      Max: {x: 11, y: 45}
+      Min: {x: 5, y: 40}
+      Max: {x: 8, y: 45}
   - DelayBefore:
       Mode: 0
       Value: 0.5
@@ -78,8 +78,8 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 8, y: 45}
-      Min: {x: 9, y: 40}
-      Max: {x: 11, y: 45}
+      Min: {x: 5, y: 40}
+      Max: {x: 8, y: 45}
   - DelayBefore:
       Mode: 0
       Value: 0.7
@@ -99,5 +99,5 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 8, y: 45}
-      Min: {x: 9, y: 40}
-      Max: {x: 11, y: 45}
+      Min: {x: 5, y: 40}
+      Max: {x: 8, y: 45}

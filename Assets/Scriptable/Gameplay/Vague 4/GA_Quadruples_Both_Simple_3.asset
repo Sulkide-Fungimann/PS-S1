@@ -21,7 +21,7 @@ MonoBehaviour:
       Mode: 0
       Value: 0
       Min: 0
-      Max: 0.5
+      Max: 0
     InitialLevel:
       Mode: 1
       Value: 1
@@ -40,7 +40,7 @@ MonoBehaviour:
       Max: {x: 11, y: 34}
   - DelayBefore:
       Mode: 0
-      Value: 0.9
+      Value: 0.4
       Min: 0
       Max: 1
     InitialLevel:
@@ -61,7 +61,7 @@ MonoBehaviour:
       Max: {x: 11, y: 34}
   - DelayBefore:
       Mode: 0
-      Value: 0.9
+      Value: 0
       Min: 0
       Max: 0.5
     InitialLevel:
@@ -82,7 +82,7 @@ MonoBehaviour:
       Max: {x: 11, y: 34}
   - DelayBefore:
       Mode: 0
-      Value: 0.9
+      Value: 0.4
       Min: 0
       Max: 0.5
     InitialLevel:
