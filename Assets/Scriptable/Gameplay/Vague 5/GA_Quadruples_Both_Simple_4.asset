@@ -26,7 +26,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 4
     Side: 0
     SpawnOffset:
       Mode: 1
@@ -36,18 +36,18 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 0, y: 3}
-      Min: {x: 9, y: 38}
-      Max: {x: 11, y: 40}
+      Min: {x: 9, y: 36}
+      Max: {x: 11, y: 38}
   - DelayBefore:
       Mode: 0
-      Value: 0.9
+      Value: 0
       Min: 0
       Max: 1
     InitialLevel:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 4
     Side: 1
     SpawnOffset:
       Mode: 1
@@ -57,18 +57,18 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 0, y: 3}
-      Min: {x: 9, y: 28}
+      Min: {x: 9, y: 30}
       Max: {x: 11, y: 34}
   - DelayBefore:
       Mode: 0
-      Value: 0.9
+      Value: 0.5
       Min: 0
       Max: 0.5
     InitialLevel:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 4
     Side: 1
     SpawnOffset:
       Mode: 1
@@ -78,18 +78,18 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 0, y: 3}
-      Min: {x: 9, y: 28}
+      Min: {x: 9, y: 30}
       Max: {x: 11, y: 34}
   - DelayBefore:
       Mode: 0
-      Value: 0.9
+      Value: 0.5
       Min: 0
       Max: 0.5
     InitialLevel:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 4
     Side: 0
     SpawnOffset:
       Mode: 1
@@ -99,5 +99,5 @@ MonoBehaviour:
     InertiaPoint:
       Mode: 1
       Value: {x: 0, y: 3}
-      Min: {x: 9, y: 38}
-      Max: {x: 11, y: 40}
+      Min: {x: 9, y: 36}
+      Max: {x: 11, y: 38}

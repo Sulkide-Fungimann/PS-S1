@@ -61,18 +61,18 @@ MonoBehaviour:
       Max: {x: 4, y: 32}
   - DelayBefore:
       Mode: 0
-      Value: 0.6
+      Value: 0.1
       Min: 0
-      Max: 0.5
+      Max: 0
     InitialLevel:
       Mode: 1
       Value: 1
       Min: 1
       Max: 3
-    Side: 1
+    Side: 0
     SpawnOffset:
       Mode: 1
-      Value: 0.2
+      Value: 0
       Min: 18
       Max: 22
     InertiaPoint:

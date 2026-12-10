@@ -26,7 +26,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 4
     Side: 0
     SpawnOffset:
       Mode: 1
@@ -47,7 +47,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 3
     Side: 0
     SpawnOffset:
       Mode: 1
@@ -61,15 +61,15 @@ MonoBehaviour:
       Max: {x: 1, y: 34}
   - DelayBefore:
       Mode: 0
-      Value: 0.1
+      Value: 0
       Min: 0
       Max: 0.5
     InitialLevel:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
-    Side: 0
+      Max: 3
+    Side: 1
     SpawnOffset:
       Mode: 1
       Value: 0.2
