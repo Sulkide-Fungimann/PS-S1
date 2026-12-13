@@ -569,6 +569,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -754,6 +755,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -1009,6 +1011,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: MainMenu
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -1196,6 +1199,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: Collection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -1826,6 +1830,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: PodiumSelection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -2281,6 +2286,9 @@ MonoBehaviour:
   floorY: -1.32
   useCeiling: 1
   containerHeight: 38.5
+  worldStaticFriction: 0.6
+  worldDynamicFriction: 0.45
+  worldRollingResistance: 0.02
   enableDebug: 1
   floorGizmoColor: {r: 0, g: 1, b: 1, a: 1}
   lastCellSize: 0
@@ -2332,6 +2340,63 @@ Transform:
   m_Children: []
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
+--- !u!1001 &1501664047
+PrefabInstance:
+  m_ObjectHideFlags: 0
+  serializedVersion: 2
+  m_Modification:
+    serializedVersion: 3
+    m_TransformParent: {fileID: 0}
+    m_Modifications:
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalPosition.x
+      value: 246.653
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalPosition.y
+      value: 0.5602461
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalPosition.z
+      value: -17.287514
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalRotation.w
+      value: 1
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalRotation.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalRotation.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalRotation.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.x
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.y
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 3443696565882012892, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_LocalEulerAnglesHint.z
+      value: 0
+      objectReference: {fileID: 0}
+    - target: {fileID: 4699900089395214322, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
+      propertyPath: m_Name
+      value: PF_Display
+      objectReference: {fileID: 0}
+    m_RemovedComponents: []
+    m_RemovedGameObjects: []
+    m_AddedGameObjects: []
+    m_AddedComponents: []
+  m_SourcePrefab: {fileID: 100100000, guid: a00746dca3753e14899506fccf7e0a44, type: 3}
 --- !u!1 &1519871241
 GameObject:
   m_ObjectHideFlags: 0
@@ -2486,6 +2551,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DetectionEntity
   _radius: 0.2
+  staticFriction: 0.6
+  dynamicFriction: 0.45
+  rollingResistance: 0.02
   visualRenderer: {fileID: 0}
   visualFilter: {fileID: 0}
   enableDebug: 1
@@ -2550,6 +2618,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -2979,6 +3048,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: PodiumSelection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -3262,6 +3332,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: PodiumSelection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -3304,6 +3375,9 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::DetectionEntity
   _radius: 0.2
+  staticFriction: 0.6
+  dynamicFriction: 0.45
+  rollingResistance: 0.02
   visualRenderer: {fileID: 0}
   visualFilter: {fileID: 0}
   enableDebug: 1
@@ -3389,6 +3463,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: GardenPodium
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -3437,3 +3512,4 @@ SceneRoots:
   - {fileID: 969669052}
   - {fileID: 1993718374}
   - {fileID: 293207669}
+  - {fileID: 1501664047}
