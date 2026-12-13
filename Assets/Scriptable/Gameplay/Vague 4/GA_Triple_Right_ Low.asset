@@ -61,7 +61,7 @@ MonoBehaviour:
       Max: {x: 4, y: 32}
   - DelayBefore:
       Mode: 0
-      Value: 0.1
+      Value: 0.3
       Min: 0
       Max: 0
     InitialLevel:
