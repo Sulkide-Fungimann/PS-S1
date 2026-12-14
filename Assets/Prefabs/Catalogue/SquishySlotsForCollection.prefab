@@ -435,8 +435,8 @@ MonoBehaviour:
   favoritImage: {fileID: 2625632307066511558}
   favoritButton: {fileID: 8905871072956859479}
   currentSquishy: {fileID: 3483876371843576312}
-  canBePlayed: 1
-  canBeOnPodium: 0
+  canBePlayed: 0
+  canBeOnPodium: 1
   backgroundImage: {fileID: 3213069904573753648}
   ownedCountTexts:
   - {fileID: 5498621822429562840}
@@ -503,7 +503,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 1
+  m_IsActive: 0
 --- !u!224 &4608517057004592366
 RectTransform:
   m_ObjectHideFlags: 0

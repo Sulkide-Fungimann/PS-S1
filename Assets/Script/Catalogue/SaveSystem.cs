@@ -14,6 +14,8 @@ public static class SaveSystem
         public int currentPodiumToModifiy;
         public string GardenSquishyId;
         public int currentScore;
+        public int bestScore;
+        public int lastEarnedTokens;
         public int currentToken;
         public PendingDraw Pending;
     }
@@ -53,12 +55,20 @@ public static class SaveSystem
         EnsureLoaded();
         if (earnedTokens < 0 || !CanCredit(earnedTokens)) return false;
         int previousScore = data.currentScore;
+        int previousBest = data.bestScore;
+        int previousEarned = data.lastEarnedTokens;
         int previousToken = data.currentToken;
+
+        // Une seule écriture pour le résultat et le crédit, avant l'animation du pop-up.
         data.currentScore = Math.Max(0, score);
+        data.bestScore = Math.Max(previousBest, data.currentScore);
+        data.lastEarnedTokens = earnedTokens;
         data.currentToken += earnedTokens;
         if (!Save())
         {
             data.currentScore = previousScore;
+            data.bestScore = previousBest;
+            data.lastEarnedTokens = previousEarned;
             data.currentToken = previousToken;
             return false;
         }
@@ -289,6 +299,16 @@ public static class SaveSystem
         }
     }
 
+    public static int BestScore
+    {
+        get { EnsureLoaded(); return data.bestScore; }
+    }
+
+    public static int LastEarnedTokens
+    {
+        get { EnsureLoaded(); return data.lastEarnedTokens; }
+    }
+
     public static int CurrentToken
     {
         get
@@ -452,6 +472,13 @@ public static class SaveSystem
                 if (existing.Version < 5) needsSave = true;
                 existing.currentScore = Math.Max(0, existing.currentScore);
                 existing.currentToken = Math.Max(0, existing.currentToken);
+                // Les anciens fichiers ne contiennent que le dernier score connu.
+                if (existing.bestScore < existing.currentScore)
+                {
+                    existing.bestScore = existing.currentScore;
+                    needsSave = true;
+                }
+                existing.lastEarnedTokens = Math.Max(0, existing.lastEarnedTokens);
 
                 if (IsEmptyPending(existing.Pending))
                 {

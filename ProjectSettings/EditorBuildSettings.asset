@@ -18,14 +18,11 @@ EditorBuildSettings:
     path: Assets/Scenes/Collection.unity
     guid: 67160ff5d63c8754f9be5ec4a13a5a18
   - enabled: 1
-    path: Assets/Scenes/PodiumSelection.unity
-    guid: 2aa12b33f6aee0e45a301ad388f18595
+    path: Assets/Scenes/PodiumCollection.unity
+    guid: 769666684bf213641b84e89adeb701de
   - enabled: 1
-    path: Assets/Scenes/GardenCollection.unity
+    path: Assets/Scenes/Garden.unity
     guid: 4e7dd878e562a6c4a9c5a3d2827b96d6
-  - enabled: 1
-    path: Assets/Scenes/EndGamplay.unity
-    guid: 726639e748d825348b35c669433c65af
   - enabled: 1
     path: Assets/Scenes/ShopS1.unity
     guid: eec5d0d1d1107de47ad084aebe49eea8

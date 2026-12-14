@@ -99,8 +99,30 @@ public class DetectionEntity : AbstractEntity
 
     protected virtual void OnEnable()
     {
+        SuikaManager.RoundResetting += ForgetPreviousBalls;
         RefreshDetectionShape();
         if (_physicsManager != null) _physicsManager.Register(this);
+    }
+
+    // Un changement de partie ne doit pas produire de sortie de zone.
+    // Les autres entités (dont les soft bodies) gardent leur suivi normal.
+    private void ForgetPreviousBalls(SuikaManager owner)
+    {
+        bool IsPreviousBall(MonoBehaviour entity) =>
+            entity is GatshaBallEntity ball && (ball == null || ball.Owner == owner);
+
+        Predicate<MonoBehaviour> matches = IsPreviousBall;
+        _inside.RemoveWhere(matches);
+        _next.RemoveWhere(matches);
+        _notified.RemoveWhere(matches);
+        insideEntities.RemoveAll(matches);
+        enteredEntities.RemoveAll(matches);
+        exitedEntities.RemoveAll(matches);
+
+        // Un événement Unity peut lui-même relancer la partie. On invalide
+        // les entrées concernées sans décaler les indices de DispatchEvents.
+        for (int i = 0; i < _events.Count; i++)
+            if (matches(_events[i].Entity)) _events[i] = default;
     }
 
     protected virtual void Start()
@@ -117,6 +139,7 @@ public class DetectionEntity : AbstractEntity
 
     protected virtual void OnDisable()
     {
+        SuikaManager.RoundResetting -= ForgetPreviousBalls;
         if (_physicsManager != null) _physicsManager.Unregister(this);
         _generation++;
         _inside.Clear();
@@ -163,6 +186,7 @@ public class DetectionEntity : AbstractEntity
         for (int i = 0; i < _events.Count; i++)
         {
             if (this == null || !isActiveAndEnabled || _generation != _evaluatedGeneration) break;
+            // Un evenement de cette meme zone peut demander la pause.
             if (_physicsManager != null && _physicsManager.IsPaused) break;
             PendingEvent entry = _events[i];
             if (entry.Kind != EventKind.Exit && !Accepts(entry.Entity)) continue;

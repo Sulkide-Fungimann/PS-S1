@@ -524,7 +524,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
-  sceneName: PodiumSelection
+  sceneName: PodiumCollection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
   UngrabbedEntityLayer: Entity
@@ -2272,7 +2272,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
-  sceneName: PodiumSelection
+  sceneName: PodiumCollection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
   UngrabbedEntityLayer: Entity
@@ -4087,7 +4087,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
-  sceneName: PodiumSelection
+  sceneName: PodiumCollection
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
   UngrabbedEntityLayer: Entity
