@@ -26,9 +26,6 @@ EditorBuildSettings:
   - enabled: 1
     path: Assets/Scenes/ShopS1.unity
     guid: eec5d0d1d1107de47ad084aebe49eea8
-  - enabled: 1
-    path: Assets/Scenes/Loot.unity
-    guid: 23a9322482650c1469245e523fa0cbbc
   m_configObjects:
     com.unity.input.settings: {fileID: 11400000, guid: eba72d10a37c6f947adb9eae291be869, type: 2}
     com.unity.input.settings.actions: {fileID: -944628639613478452, guid: 052faaac586de48259a63d0c4782560b, type: 3}
