@@ -297,6 +297,7 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: a755c28d5a818c54489fbd586238a815, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
+  pauseMenuRef: {fileID: 0}
   sceneName: Display
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -1000,6 +1001,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1394255367}
   - component: {fileID: 1394255368}
+  - component: {fileID: 1394255369}
   m_Layer: 5
   m_Name: CatalogueManager
   m_TagString: Untagged
@@ -1066,6 +1068,38 @@ MonoBehaviour:
   lockedName: ???
   favorit: {fileID: 21300000, guid: a5261d3d38b44e04fab3b435f14b0110, type: 3}
   notFavorit: {fileID: 21300000, guid: 29d569478a38b154fb4b1ec18400d04d, type: 3}
+  sellMenu: {fileID: 1394255369}
+  tokenTexts: []
+  onGardenSelected:
+    m_PersistentCalls:
+      m_Calls: []
+--- !u!114 &1394255369
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1394255366}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3d7f6a2cd17ca284999fd0074a813ddd, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SquishySellMenu
+  menuRoot: {fileID: 0}
+  quantitySlider: {fileID: 0}
+  cancelButton: {fileID: 0}
+  sellButton: {fileID: 0}
+  catalogueGroup: {fileID: 0}
+  confirmationPopup: {fileID: 0}
+  noButton: {fileID: 0}
+  yesButton: {fileID: 0}
+  squishyNameTexts: []
+  ownedCountTexts: []
+  unitPriceTexts: []
+  quantityTexts: []
+  totalTokenTexts: []
+  confirmationTexts: []
+  errorTexts: []
 --- !u!1 &1429963857
 GameObject:
   m_ObjectHideFlags: 0

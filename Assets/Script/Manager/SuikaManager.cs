@@ -7,7 +7,6 @@ using UnityEngine.Events;
 using UnityEngine.UI;
 using TMPro;
 
-
 public class SuikaManager : MonoBehaviour
 {
     private static SuikaManager _instance;
@@ -18,7 +17,6 @@ public class SuikaManager : MonoBehaviour
             return _instance;
         }
     }
-
 
     [Serializable]
     public class GatshaBallState
@@ -36,13 +34,11 @@ public class SuikaManager : MonoBehaviour
         }
     }
 
-    
-
     [Header("Score")]
     public const int MaxScore = 99999;
     [SerializeField, Range(0, MaxScore)] private int currentScore;
     public int CurrentScore => currentScore;
-    
+
     [Min(0f)] public float DisplayedScoreSpeedToNewValue = 1f;
     [SerializeField] private string displayedScore = "Score : 00000";
     public string DisplayedScore => displayedScore;
@@ -60,9 +56,9 @@ public class SuikaManager : MonoBehaviour
     private float _scoreScaleMultiplier = 1f;
 
     private Sequence _scoreScaleSequence;
-    
+
     public GameObject canvasRefs;
-    
+
     public GameObject addPointPrefabs;
     public GameObject addTokenRefs;
     public GameObject addScoreRefs;
@@ -160,7 +156,6 @@ public class SuikaManager : MonoBehaviour
     private bool _spawningAfterCountdown;
     private bool _startRequested;
 
-
     [Header("Timer Animation")]
     public bool AnimateTimer = true;
     public RectTransform TimerShakeTarget;
@@ -189,7 +184,7 @@ public class SuikaManager : MonoBehaviour
     public float RemainingGameTime => remainingGameTime;
     public float GameTimerProgress => _initialGameDuration > 0f
         ? Mathf.Clamp01(remainingGameTime / _initialGameDuration) : 0f;
-    
+
     [Min(1)] public int PlayerMaxLife = 3;
     [SerializeField] private int playerCurrentLife;
 
@@ -198,7 +193,7 @@ public class SuikaManager : MonoBehaviour
         get => playerCurrentLife;
         set => SetPlayerLife(value);
     }
-    
+
     [Min(0.01f)] public float LifeRegenerationTimer = 10f;
     [Min(0f)] public float MultRegenerationTimer = 15f;
     [Min(0.01f)] public float MultRegenerationValue = 2f;
@@ -216,7 +211,7 @@ public class SuikaManager : MonoBehaviour
 
     [Serializable] public class LifeEvent : UnityEvent<int> { }
     [Serializable] public class RegenerationEvent : UnityEvent<float> { }
-    
+
     public List<GameObject> HeartUiByOrderList = new List<GameObject>();
 
     private Image[] _heartImages = Array.Empty<Image>();
@@ -259,7 +254,6 @@ public class SuikaManager : MonoBehaviour
     [SerializeField, Min(0)] private int prewarmCount = 16;
     [SerializeField, Min(0)] private int maximumPooledBalls = 64;
 
-
     [Header("Etat de la partie (lecture pendant Play)")]
     [SerializeField] private long completedActions;
     [SerializeField] private float gameTime;
@@ -293,21 +287,19 @@ public class SuikaManager : MonoBehaviour
         }
 
         _instance = this;
-        
+
         if (addScoreRefs != null)
             _scoreBaseScale = addScoreRefs.transform.localScale;
 
         ResetScore();
 
         SceneManager.sceneLoaded += OnSceneLoaded;
-    }  
-    
-    
-    
+    }
+
     private void Start()
     {
         _hasStarted = true;
-        // Traiter ici les demandes recues avant le Start de ce manager.
+
         if (_startPending || IsGameRunning || IsDefeated) return;
         if (startAutomatically || _startRequested)
         {
@@ -326,7 +318,6 @@ public class SuikaManager : MonoBehaviour
 
     private void OnEnable()
     {
-        // Start n'est appele qu'une fois par Unity, meme apres une reactivation.
         if (_instance == this && _hasStarted && startAutomatically
             && !_startPending && !IsGameRunning && !IsDefeated)
             StartGame();
@@ -335,13 +326,13 @@ public class SuikaManager : MonoBehaviour
     public void StartGame()
     {
         if (!isActiveAndEnabled) return;
-        // Attendre que tous les Awake de la scene aient initialise leurs singletons.
+
         if (!_hasStarted)
         {
             _startRequested = true;
             return;
         }
-        // Evite deux lancements dans la meme frame (Start + UnityEvent).
+
         if (_startPending && !_pauseRequested) return;
         StopGame();
         InitializeCountdownVisuals();
@@ -397,9 +388,7 @@ public class SuikaManager : MonoBehaviour
         _currentActions = null;
         _currentActionIndex = 0;
     }
-    
-    // La pause du menu est distincte de l'attente de GoStart.
-    // Brancher les boutons Pause/Reprendre uniquement sur SetPause(true/false).
+
     public void SetPause(bool value)
     {
         if (IsDefeated || _isEnding || !isActiveAndEnabled) return;
@@ -411,7 +400,6 @@ public class SuikaManager : MonoBehaviour
             return;
         }
 
-        // Un double clic sur Reprendre ne relance pas le decompte.
         if (!_pauseRequested) return;
         _pauseRequested = false;
         if (IsGameRunning || _startPending) BeginStartCountdown();
@@ -454,8 +442,7 @@ public class SuikaManager : MonoBehaviour
         }
 
         _suspendedPhysics.SetPause(true);
-        // SetPause(false) depuis un ancien UnityEvent ne peut plus relancer FixedUpdate.
-        // Les entites et leurs vitesses sont conservees.
+
         _suspendedPhysics.enabled = false;
     }
 
@@ -471,7 +458,6 @@ public class SuikaManager : MonoBehaviour
 
     private void InitializeCountdownVisuals()
     {
-        // Les objets deja connus conservent leur taille originale dans le cache.
         GetCountdownVisual(Go3);
         GetCountdownVisual(Go2);
         GetCountdownVisual(Go1);
@@ -483,7 +469,7 @@ public class SuikaManager : MonoBehaviour
     private CountdownVisual GetCountdownVisual(GameObject target)
     {
         if (target == null) return null;
-        // Ne jamais ajouter un CanvasGroup sur un prefab asset par erreur.
+
         if (!target.scene.IsValid()) return null;
         if (_countdownVisuals.TryGetValue(target, out CountdownVisual visual)) return visual;
         if (target == gameObject || transform.IsChildOf(target.transform))
@@ -575,7 +561,6 @@ public class SuikaManager : MonoBehaviour
             return;
         }
 
-        // Ne pas sauter silencieusement le decompte si l'Inspector est incomplet.
         if (AnimateStartRestart && !ValidateStartCountdown())
         {
             _pauseRequested = true;
@@ -586,7 +571,7 @@ public class SuikaManager : MonoBehaviour
         Sequence sequence = DOTween.Sequence();
         _startCountdownSequence = sequence;
         sequence.SetUpdate(true).SetAutoKill(true).SetRecyclable(false).SetEase(Ease.Linear).Pause();
-        // Meme sequence que le decompte : l'attente est annulee avec lui en cas de pause/arret.
+
         if (initialDelay > 0f) sequence.AppendInterval(initialDelay);
         if (AnimateStartRestart)
         {
@@ -606,7 +591,6 @@ public class SuikaManager : MonoBehaviour
 
     private bool ValidateStartCountdown()
     {
-        // '&' permet d'afficher tous les champs manquants en une seule tentative.
         bool valid = ValidateCountdownObject(Go3, nameof(Go3))
             & ValidateCountdownObject(Go2, nameof(Go2))
             & ValidateCountdownObject(Go1, nameof(Go1))
@@ -645,7 +629,7 @@ public class SuikaManager : MonoBehaviour
         IsSpawning = _spawningAfterCountdown;
         _spawningAfterCountdown = false;
         ApplyPauseState(false);
-        // Si on reprend dans les dernieres secondes, retrouver le bon chiffre.
+
         UpdateEndCountdown();
     }
 
@@ -678,12 +662,11 @@ public class SuikaManager : MonoBehaviour
                 ShowCountdownVisual(_endDigitVisual, Mathf.Max(1f, EndAnimation.InitialScaleMultiplier));
                 _endDigitSequence = DOTween.Sequence();
                 _endDigitSequence.SetAutoKill(false).SetRecyclable(false).SetEase(Ease.Linear).Pause();
-                // La visibilite est geree explicitement : Goto peut sauter les callbacks.
+
                 AppendCountdownVisual(_endDigitSequence, _endDigitVisual, EndAnimation, false);
             }
         }
 
-        // Le timer pilote directement le tween : pas de derive en cas de pause ou de lag.
         if (_endDigitSequence != null)
             _endDigitSequence.Goto(elapsed - index * stepDuration, false);
     }
@@ -733,7 +716,6 @@ public class SuikaManager : MonoBehaviour
         if (resultsSaved) TransitionToScore();
     }
 
-
     private void Update()
     {
         if (IsPaused || _startPending || _startCountdownSequence != null) return;
@@ -761,7 +743,6 @@ public class SuikaManager : MonoBehaviour
             if (!IsSpawning || actionCountdown > 0f) return;
         }
 
-
         if (!_currentActions.CanExecute(completedActions))
         {
             FinishSequence();
@@ -783,7 +764,6 @@ public class SuikaManager : MonoBehaviour
         else
             actionCountdown = GetActionDelay();
     }
-
 
     private void ResetGameTimer()
     {
@@ -826,7 +806,6 @@ public class SuikaManager : MonoBehaviour
             TimerSlider.SetValueWithoutNotify(GameTimerProgress);
     }
 
-    
     private void UpdateTimerAnimation(float deltaTime)
     {
         if (!AnimateTimer || TimerSlider == null || !TimerSlider.gameObject.activeInHierarchy)
@@ -926,11 +905,9 @@ public class SuikaManager : MonoBehaviour
         _isEnding = true;
         ApplyPauseState(true);
 
-        // Capturer les resultats a zero, avant d'attendre l'animation de GoEnd.
-        int[] ballCounts = GetBallCountsOnScreen();
-        bool resultsSaved = SaveSystem.SaveGameResults(currentScore, token, ballCounts);
+        bool resultsSaved = SaveSystem.SaveGameResults(currentScore, token);
         if (!resultsSaved)
-            Debug.LogError("SuikaManager : resultats non sauvegardes, transition vers le loot annulee.", this);
+            Debug.LogError("SuikaManager : resultats non sauvegardes, transition de fin de partie annulee.", this);
         UpdateHeartUI();
         PlayEndAnimation(resultsSaved);
     }
@@ -945,7 +922,6 @@ public class SuikaManager : MonoBehaviour
         else
             Debug.LogWarning("SuikaManager : camera absente, comptage de toutes les balles actives.", this);
 
-
         foreach (GatshaBallEntity ball in _liveBalls)
         {
             if (ball == null || ball.IsInPool || !ball.gameObject.activeInHierarchy)
@@ -957,7 +933,7 @@ public class SuikaManager : MonoBehaviour
             {
                 GatshaBallState state = ballStates[index];
                 if (state == null) continue;
-            
+
                 Bounds bounds = new Bounds(ball.transform.position, Vector3.one * state.Scale);
                 if (!GeometryUtility.TestPlanesAABB(_frustumPlanes, bounds)) continue;
             }
@@ -980,7 +956,7 @@ public class SuikaManager : MonoBehaviour
         _scoreScaleMultiplier = 1f;
 
         if (addScoreRefs != null) addScoreRefs.transform.localScale = _scoreBaseScale;
-        
+
         RefreshScoreText();
         ResetTokens();
     }
@@ -1021,9 +997,7 @@ public class SuikaManager : MonoBehaviour
     {
         if (addScoreRefs == null) return;
 
-
         _scoreScaleSequence?.Kill();
-
 
         _scoreScaleMultiplier = Mathf.Min(
             _scoreScaleMultiplier + ScoreScaleIncrement,
@@ -1034,11 +1008,9 @@ public class SuikaManager : MonoBehaviour
 
         Vector3 targetScale = _scoreBaseScale * _scoreScaleMultiplier;
 
-
         _scoreScaleSequence = DOTween.Sequence();
         _scoreScaleSequence.SetUpdate(true);
         _scoreScaleSequence.SetLink(gameObject);
-
 
         _scoreScaleSequence.Append(
             scoreTransform
@@ -1046,14 +1018,12 @@ public class SuikaManager : MonoBehaviour
                 .SetEase(Ease.OutElastic)
         );
 
-
         float delay = Mathf.Max(
             0f,
             _scoreAnimationDuration - ScoreGrowDuration
         ) + ScoreShrinkDelay;
 
         _scoreScaleSequence.AppendInterval(delay);
-
 
         _scoreScaleSequence.Append(
             DOTween.To(
@@ -1070,26 +1040,26 @@ public class SuikaManager : MonoBehaviour
             ).SetEase(Ease.InOutSine)
         );
     }
-    
+
     private void UpdateTokensFromScore()
     {
         while (!isTokenProgressComplete && currentScore >= nextTokenThreshold)
         {
             token++;
-            
+
             transform.DOKill();
             transform.localScale = Vector3.one;
 
             float duration = 0.25f;
             float squashAmount = 0.3f;
-            
+
             float yScale = 1f - squashAmount;
             float xzScale = 1f / Mathf.Sqrt(yScale);
 
             Sequence seq = DOTween.Sequence();
             seq.Append(addTokenRefs.transform.DOScale(new Vector3(xzScale*2, yScale, xzScale), duration * 0.4f).SetEase(Ease.OutQuad));
             seq.Append(addTokenRefs.transform.DOScale(Vector3.one, duration * 0.6f).SetEase(Ease.OutElastic));
-            
+
             if (nextTokenThreshold == MaxScore)
             {
                 isTokenProgressComplete = true;
@@ -1098,7 +1068,6 @@ public class SuikaManager : MonoBehaviour
 
             currentTokenThreshold = nextTokenThreshold;
             nextTokenThreshold = CalculateNextTokenThreshold(currentTokenThreshold);
-            
 
         }
 
@@ -1111,7 +1080,6 @@ public class SuikaManager : MonoBehaviour
             ? Math.Max(1d, MultTokenStart) : 1d;
         double threshold = Math.Ceiling(
             previousThreshold * multiplier + Math.Max(0, MultTokenStep));
-
 
         return (int)Math.Min(MaxScore, Math.Max(previousThreshold + 1d, threshold));
     }
@@ -1147,7 +1115,7 @@ public class SuikaManager : MonoBehaviour
         float progress = _scoreAnimationDuration > 0f
             ? Mathf.Clamp01(_scoreAnimationElapsed / _scoreAnimationDuration)
             : 1f;
-        
+
         int nextValue = progress >= 1f
             ? currentScore
             : _scoreAnimationStart + Mathf.FloorToInt(
@@ -1180,7 +1148,6 @@ public class SuikaManager : MonoBehaviour
        suikaGameFonction.SwitchSceneTo();
 
     }
-    
 
     private void ResetPlayerLife()
     {
@@ -1205,7 +1172,7 @@ public class SuikaManager : MonoBehaviour
         {
             timeWithoutDamage = 0f;
             regenerationCooldownRemaining = Mathf.Max(0f, TimerCooldown);
-          
+
         }
 
         bool defeated = playerCurrentLife == 0;
@@ -1350,20 +1317,17 @@ public class SuikaManager : MonoBehaviour
         bool fromLeft = action.Side == GatshaSpawnSide.Left || (action.Side == GatshaSpawnSide.Random && UnityEngine.Random.Range(0, 2) == 0);
         float sideSign = fromLeft ? -1f : 1f;
 
-
         if (!GatshaLaunchUtility.TryGetSpawnPosition(gameplayCamera, _frustumPlanes, false, state.Radius, action.SpawnOffset.Sample(), out Vector3 start))
         {
-
             return false;
         }
 
         Vector2 apex = action.InertiaPoint.Sample();
         start.x *= sideSign;
         apex.x *= sideSign;
-        
+
         if ((fromLeft ? apex.x <= start.x : apex.x >= start.x) || !GatshaLaunchUtility.TryGetLaunchVelocity(start, apex, physics.Gravity, physics.SubstepDeltaTime, out Vector3 velocity))
         {
-
             return false;
         }
 
@@ -1420,7 +1384,6 @@ public class SuikaManager : MonoBehaviour
         ball.transform.SetParent(_poolRoot, true);
         _retiredBalls.Add(ball);
     }
-    
 
     private void OnSceneLoaded(Scene scene, LoadSceneMode mode)
     {
@@ -1435,14 +1398,9 @@ public class SuikaManager : MonoBehaviour
         if (_instance == this) StopGame();
     }
 
-    [Header("Debug")] 
+    [Header("Debug")]
     public GameObject object1;
     public GameObject object2;
-    
-
-    
-
-    
 
     public void ActivateObject1()
     {
@@ -1465,12 +1423,12 @@ public class SuikaManager : MonoBehaviour
     {
         Application.Quit();
     }
-    
+
     public void RegisterDebugObject1(GameObject gameObject)
     {
         object1 = gameObject;
     }
-    
+
     public void RegisterDebugObject2(GameObject gameObject)
     {
         object2 = gameObject;
@@ -1502,7 +1460,7 @@ public class SuikaManager : MonoBehaviour
             Debug.LogError("La gatshaBall de niveau " + level + " est invalide : verifier Model Prefab, Scale, Mass et Radius", this);
             return false;
         }
-        
+
         return true;
     }
 
@@ -1510,12 +1468,11 @@ public class SuikaManager : MonoBehaviour
     {
         return value > 0f && !float.IsInfinity(value);
     }
-    
+
     public GatshaBallEntity SpawnBall(int level, Vector3 position, Transform parent)
     {
         if (IsPaused || _startPending || IsDefeated) return null;
         if (!TryGetValidBallState(level, out _)) return null;
-        
 
         if (BaseEntity == null)
         {
@@ -1534,7 +1491,7 @@ public class SuikaManager : MonoBehaviour
             Destroy(instance);
             return null;
         }
-        
+
         ball.transform.SetParent(null, true); SceneManager.MoveGameObjectToScene(instance, parent != null ? parent.gameObject.scene : SceneManager.GetActiveScene());
         ball.transform.SetParent(parent, true);
         ball.transform.position = new Vector3(position.x, position.y, 0f);
@@ -1545,11 +1502,9 @@ public class SuikaManager : MonoBehaviour
         ball.SpawnedAt = Time.time;
         _liveBalls.Add(ball);
 
-        
-        
         return ball;
     }
-    
+
     private void SpawnAddPointEffect(int score, Vector3 position)
     {
         if (score <= 0) return;
@@ -1585,7 +1540,7 @@ public class SuikaManager : MonoBehaviour
         if (!TryGetBallState(first.Level, out GatshaBallState sourceState)) return false;
         int mergeScore = sourceState.Score;
         int nextLevel = first.Level + 1;
-        
+
         first.SetMergePending(true);
         second.SetMergePending(true);
 
@@ -1601,17 +1556,16 @@ public class SuikaManager : MonoBehaviour
             merged.IsActionBall = first.IsActionBall || second.IsActionBall;
             merged.IsContained = first.IsContained || second.IsContained;
             merged.Velocity = (first.Velocity * first.Mass + second.Velocity * second.Mass) / (first.Mass + second.Mass);
-            
-            
+
         }
-        
+
         RecycleBall(first);
         RecycleBall(second);
-        
+
         int previousScore = currentScore;
-        
+
         AddScore(mergeScore);
-        
+
         int earnedScore = currentScore - previousScore;
 
         SpawnAddPointEffect(earnedScore, contactPoint);

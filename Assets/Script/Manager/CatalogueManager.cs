@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
+using TMPro;
 using UnityEngine;
+using UnityEngine.Events;
 using UnityEngine.UI;
 
 [DisallowMultipleComponent]
@@ -20,6 +22,14 @@ public sealed class CatalogueManager : MonoBehaviour
     [SerializeField] private Sprite favorit;
     [SerializeField] private Sprite notFavorit;
 
+    [Header("Vente et collection")]
+    [SerializeField] private SquishySellMenu sellMenu;
+    [SerializeField] private List<TMP_Text> tokenTexts = new List<TMP_Text>();
+    [Tooltip("Appelé après le choix du jardin. Laisser vide si le bouton gère déjà le changement de scène.")]
+    [SerializeField] private UnityEvent onGardenSelected = new UnityEvent();
+
+    internal bool HasSellMenu => sellMenu != null;
+
     private readonly Dictionary<Squishy, SquishySlot> slotsBySquishy =
         new Dictionary<Squishy, SquishySlot>();
 
@@ -31,6 +41,7 @@ public sealed class CatalogueManager : MonoBehaviour
 
     private void OnEnable()
     {
+        if (sellMenu == null) sellMenu = GetComponent<SquishySellMenu>();
         SaveSystem.Changed += RefreshExistingSlots;
         RefreshExistingSlots();
     }
@@ -38,6 +49,7 @@ public sealed class CatalogueManager : MonoBehaviour
     private void OnDisable()
     {
         SaveSystem.Changed -= RefreshExistingSlots;
+        if (sellMenu != null) sellMenu.Close();
     }
 
     public string LockedName => lockedName;
@@ -89,49 +101,63 @@ public sealed class CatalogueManager : MonoBehaviour
         }
 
         initialized = true;
-        GameObject line = null;
-        SquishySlot lastSlot = null;
-        int count = 0;
-
+        // La liste sérialisée reste intacte. Une seule fiche par SaveId, même en cas de doublon.
+        var series = new SortedDictionary<int, List<Squishy>>();
+        var added = new HashSet<Squishy>();
         foreach (CatalogueEntry entry in squishys)
         {
-            if (entry == null || entry.Squishy == null)
+            Squishy item = entry?.Squishy;
+            if (item == null || !catalogueIds.ContainsKey(item) || !added.Add(item)) continue;
+            if (!series.TryGetValue(item.SeriesId, out List<Squishy> group))
             {
-                Debug.LogWarning("catalogueManager : Squishy manquant, entree ignoree", this);
-                continue;
+                group = new List<Squishy>();
+                series.Add(item.SeriesId, group);
             }
-
-            if (!catalogueIds.TryGetValue(entry.Squishy, out string id))
-                continue;
-
-            if (slotsBySquishy.ContainsKey(entry.Squishy))
-            {
-                Debug.LogWarning($"catalogueManager : Squishy deja present : {entry.Squishy.SquishyName}.", this);
-                continue;
-            }
-
-            if (count % 2 == 0)
-            {
-                line = Instantiate(linePrefab, content, false);
-                line.name = $"Line {count / 2 + 1}";
-                line.SetActive(true);
-            }
-
-            GameObject slotInstance = Instantiate(squishySlotPrefab, line.transform, false);
-            SquishySlot slot = slotInstance.GetComponent<SquishySlot>();
-            slot.name = $"Slot - {entry.Squishy.SquishyName}";
-            slotsBySquishy.Add(entry.Squishy, slot);
-            SaveSystem.TryGetState(id, out bool locked, out bool isFavorit);
-            slot.Initialize(this, entry.Squishy, locked, isFavorit);
-            slot.gameObject.SetActive(true);
-            lastSlot = slot;
-            count++;
+            group.Add(item);
         }
 
-        if (count % 2 != 0)
-            AddEmptyCell(line.transform, (RectTransform)lastSlot.transform);
+        int lineNumber = 0;
+        RectTransform reference = null;
+        foreach (List<Squishy> group in series.Values)
+        {
+            // Le séparateur n'existe qu'entre deux séries effectivement présentes.
+            if (reference != null)
+            {
+                Transform gap = CreateLine(++lineNumber);
+                AddEmptyCell(gap, reference);
+                AddEmptyCell(gap, reference);
+            }
+
+            for (int i = 0; i < group.Count; i += 2)
+            {
+                Transform line = CreateLine(++lineNumber);
+                reference = CreateSlot(line, group[i]);
+                if (i + 1 < group.Count) CreateSlot(line, group[i + 1]);
+                else AddEmptyCell(line, reference);
+            }
+        }
 
         LayoutRebuilder.MarkLayoutForRebuild(content);
+    }
+
+    private Transform CreateLine(int number)
+    {
+        GameObject line = Instantiate(linePrefab, content, false);
+        line.name = $"Line {number}";
+        line.SetActive(true);
+        return line.transform;
+    }
+
+    private RectTransform CreateSlot(Transform line, Squishy item)
+    {
+        var slot = Instantiate(squishySlotPrefab, line, false).GetComponent<SquishySlot>();
+        slot.name = $"Slot - {item.SquishyName}";
+        slotsBySquishy.Add(item, slot);
+        SaveSystem.TryGetState(catalogueIds[item], out bool locked, out bool favorite,
+            out int quantity, out bool isNew);
+        slot.Initialize(this, item, locked, favorite, quantity, isNew);
+        slot.gameObject.SetActive(true);
+        return (RectTransform)slot.transform;
     }
 
     public SquishySlot GetSlot(Squishy squishy)
@@ -163,7 +189,7 @@ public sealed class CatalogueManager : MonoBehaviour
         if (TryGetId(squishy, out string id))
         {
             SaveSystem.TryGetState(id, out bool locked, out _);
-            SaveSystem.SetState(id, locked, value);
+            if (!locked) SaveSystem.SetState(id, false, value);
         }
     }
 
@@ -172,7 +198,7 @@ public sealed class CatalogueManager : MonoBehaviour
         if (TryGetId(squishy, out string id))
         {
             SaveSystem.TryGetState(id, out bool locked, out bool favorit);
-            SaveSystem.SetState(id, locked, !favorit);
+            if (!locked) SaveSystem.SetState(id, false, !favorit);
         }
     }
 
@@ -253,7 +279,7 @@ public sealed class CatalogueManager : MonoBehaviour
 
             if (string.IsNullOrWhiteSpace(id) || !ids.Add(id))
             {
-                Debug.LogError($"catalogueManager : identifian absent ou duplique pour {entry.Squishy.SquishyName}", this);
+                Debug.LogError($"catalogueManager : identifiant absent ou duplique pour {entry.Squishy.SquishyName}", this);
                 continue;
             }
 
@@ -271,60 +297,59 @@ public sealed class CatalogueManager : MonoBehaviour
         if (squishy != null && catalogueIds.TryGetValue(squishy, out id))
             return true;
 
-        Debug.LogWarning("catalogueManager : Squishy absen du catalogue ou identifiant invalide", this);
+        Debug.LogWarning("catalogueManager : Squishy absent du catalogue ou identifiant invalide", this);
         return false;
     }
 
     private void RefreshExistingSlots()
     {
+        if (tokenTexts != null && tokenTexts.Count != 0)
+            CatalogueText.Set(tokenTexts, SaveSystem.CurrentToken.ToString());
+
         foreach (KeyValuePair<Squishy, SquishySlot> entry in slotsBySquishy)
         {
             if (entry.Value == null || !catalogueIds.TryGetValue(entry.Key, out string id))
                 continue;
 
-            SaveSystem.TryGetState(id, out bool locked, out bool favorit);
-            entry.Value.ApplyState(locked, favorit);
+            SaveSystem.TryGetState(id, out bool locked, out bool favorite, out int quantity, out bool isNew);
+            entry.Value.ApplyState(locked, favorite, quantity, isNew);
         }
+    }
+
+    internal bool CanUseSlot(SquishySlot slot)
+    {
+        return slot != null && slot.Squishy != null && !slot.IsLocked
+            && slotsBySquishy.TryGetValue(slot.Squishy, out SquishySlot registeredSlot)
+            && registeredSlot == slot && (sellMenu == null || !sellMenu.IsOpen);
     }
 
     public void OnSquishyIconTouchedInCollection(SquishySlot slot)
     {
-        if (slot == null || slot.IsLocked || slot.Squishy == null)
-            return;
-
-        if (!slotsBySquishy.TryGetValue(slot.Squishy, out SquishySlot registeredSlot)
-            || registeredSlot != slot)
-            return;
-        
-
-        Squishy data = slot.Squishy;
-        string prefabName = data.SquishyPrefabCollection != null ? data.SquishyPrefabCollection.name : "Aucun prefab";
-        Debug.Log($"Squishy : {data.SquishyName} | RarityLevel : {data.RarityLevel} | Prefab : {prefabName}", this);
+        if (CanUseSlot(slot) && SaveSystem.SetGardenSquishy(slot.Squishy))
+            onGardenSelected?.Invoke();
     }
-    
+
     public void OnSquishyIconTouchedInPodium(SquishySlot slot)
     {
-        if (slot == null || slot.IsLocked || slot.Squishy == null)
-            return;
+        if (CanUseSlot(slot)) SetCurrentPodiumToSquishy(slot.Squishy);
+    }
 
-        if (!slotsBySquishy.TryGetValue(slot.Squishy, out SquishySlot registeredSlot)
-            || registeredSlot != slot)
-            return;
-
-        SetCurrentPodiumToSquishy(slot.Squishy);
-
-        Squishy data = slot.Squishy;
-        string prefabName = data.SquishyPrefabCollection != null ? data.SquishyPrefabCollection.name : "Aucun prefab";
-        Debug.Log($"Squishy : {data.SquishyName} | RarityLevel : {data.RarityLevel} | Prefab : {prefabName}", this);
+    public void OpenSellMenu(SquishySlot slot)
+    {
+        if (CanUseSlot(slot) && sellMenu != null) sellMenu.Open(slot.Squishy);
     }
 
     private static void AddEmptyCell(Transform parent, RectTransform reference)
     {
-        GameObject cell = new GameObject("Empty Slot", typeof(RectTransform), typeof(LayoutElement));
+        GameObject cell = new GameObject("EmptySpace", typeof(RectTransform), typeof(LayoutElement));
         cell.layer = reference.gameObject.layer;
         RectTransform rect = (RectTransform)cell.transform;
         rect.SetParent(parent, false);
+        rect.anchorMin = reference.anchorMin;
+        rect.anchorMax = reference.anchorMax;
+        rect.pivot = reference.pivot;
         rect.sizeDelta = reference.sizeDelta;
+        rect.localScale = reference.localScale;
 
         LayoutElement layout = cell.GetComponent<LayoutElement>();
         layout.minWidth = LayoutUtility.GetMinWidth(reference);
@@ -333,5 +358,24 @@ public sealed class CatalogueManager : MonoBehaviour
         layout.minHeight = LayoutUtility.GetMinHeight(reference);
         layout.preferredHeight = LayoutUtility.GetPreferredHeight(reference);
         layout.flexibleHeight = LayoutUtility.GetFlexibleHeight(reference);
+        // Certains prefabs n'ont qu'une taille fixe sur le RectTransform.
+        if (layout.preferredWidth <= 0f && layout.flexibleWidth <= 0f)
+            layout.preferredWidth = Mathf.Max(0f, reference.rect.width);
+        if (layout.preferredHeight <= 0f && layout.flexibleHeight <= 0f)
+            layout.preferredHeight = Mathf.Max(0f, reference.rect.height);
+    }
+}
+
+// Les textes de face et leurs ombres partagent la même chaîne.
+internal static class CatalogueText
+{
+    internal static void Set(List<TMP_Text> targets, string value)
+    {
+        if (targets == null) return;
+        for (int i = 0; i < targets.Count; i++)
+        {
+            TMP_Text target = targets[i];
+            if (target != null && target.text != value) target.text = value;
+        }
     }
 }
