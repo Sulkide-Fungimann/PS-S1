@@ -12,8 +12,7 @@ public sealed class SquishySellMenu : MonoBehaviour
     [SerializeField] private Slider quantitySlider;
     [SerializeField] private Button cancelButton;
     [SerializeField] private Button sellButton;
-    [Tooltip("Facultatif. Groupe du catalogue, en dehors du panneau de vente.")]
-    [SerializeField] private CanvasGroup catalogueGroup;
+
 
     [Header("Confirmation")]
     [SerializeField] private GameObject confirmationPopup;
@@ -46,14 +45,12 @@ public sealed class SquishySellMenu : MonoBehaviour
     private void OnEnable()
     {
         ready = menuRoot != null && confirmationPopup != null && menuRoot != confirmationPopup
-            && !transform.IsChildOf(menuRoot.transform) && !transform.IsChildOf(confirmationPopup.transform)
-            && quantitySlider != null && cancelButton != null && sellButton != null
-            && noButton != null && yesButton != null
-            && cancelButton != sellButton && noButton != yesButton
-            && sellButton != yesButton && sellButton != noButton
-            && cancelButton != yesButton && cancelButton != noButton
-            && (catalogueGroup == null || (!menuRoot.transform.IsChildOf(catalogueGroup.transform)
-                && !confirmationPopup.transform.IsChildOf(catalogueGroup.transform)));
+                && !transform.IsChildOf(menuRoot.transform) && !transform.IsChildOf(confirmationPopup.transform)
+                && quantitySlider != null && cancelButton != null && sellButton != null
+                && noButton != null && yesButton != null
+                && cancelButton != sellButton && noButton != yesButton
+                && sellButton != yesButton && sellButton != noButton
+                && cancelButton != yesButton && cancelButton != noButton;
         if (!ready)
         {
             Debug.LogError("Vérifie les deux panneaux, le curseur et les quatre boutons distincts de vente. " +
@@ -90,17 +87,10 @@ public sealed class SquishySellMenu : MonoBehaviour
             return;
 
         selected = item;
-        if (catalogueGroup != null)
-        {
-            wasInteractable = catalogueGroup.interactable;
-            wasRaycastTarget = catalogueGroup.blocksRaycasts;
-            catalogueGroup.interactable = false;
-            catalogueGroup.blocksRaycasts = false;
-        }
         phase = Phase.Selecting;
         menuRoot.SetActive(true);
         ResetSelection(1);
-        // Cliquer sur Vente acquitte la nouveauté. Le stock reste intact jusqu'au Oui.
+
         if (IsOpen && !SaveSystem.MarkSquishySeen(item))
             ShowError("Sauvegarde impossible. La pastille reste affichée.");
     }
@@ -108,11 +98,7 @@ public sealed class SquishySellMenu : MonoBehaviour
     public void Close()
     {
         if (!ready) return;
-        if (IsOpen && catalogueGroup != null)
-        {
-            catalogueGroup.interactable = wasInteractable;
-            catalogueGroup.blocksRaycasts = wasRaycastTarget;
-        }
+
         phase = Phase.Closed;
         selected = null;
         if (confirmationPopup != null) confirmationPopup.SetActive(false);
@@ -208,8 +194,7 @@ public sealed class SquishySellMenu : MonoBehaviour
     {
         if (selected != null && selected.squishyTokenValue == unitPrice &&
             SaveSystem.GetSquishyCount(selected) == owned) return true;
-
-        // Une autre action a modifié le stock ou le tarif depuis l'affichage.
+        
         ResetSelection(quantity);
         if (IsOpen) ShowError("Le stock ou le prix a changé. Vérifie ta sélection.");
         return false;
