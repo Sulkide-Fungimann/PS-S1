@@ -12,9 +12,9 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: fe503c5abfef8234e982ec4168a0e89a, type: 3}
   m_Name: GA_TripleStair_Right_Instant
   m_EditorClassIdentifier: Assembly-CSharp::GatshaActions
-  UseMinimumActionCount: 0
+  UseMinimumActionCount: 1
   MinimumActionCount: 30
-  UseMaximumActionCount: 0
+  UseMaximumActionCount: 1
   MaximumActionCount: 60
   Actions:
   - DelayBefore:
@@ -47,7 +47,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 3
     Side: 1
     SpawnOffset:
       Mode: 1
@@ -68,7 +68,7 @@ MonoBehaviour:
       Mode: 1
       Value: 1
       Min: 1
-      Max: 2
+      Max: 3
     Side: 1
     SpawnOffset:
       Mode: 1
