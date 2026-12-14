@@ -435,8 +435,8 @@ MonoBehaviour:
   favoritImage: {fileID: 2625632307066511558}
   favoritButton: {fileID: 8905871072956859479}
   currentSquishy: {fileID: 3483876371843576312}
-  canBePlayed: 0
-  canBeOnPodium: 1
+  canBePlayed: 1
+  canBeOnPodium: 0
   backgroundImage: {fileID: 3213069904573753648}
   ownedCountTexts:
   - {fileID: 5498621822429562840}
@@ -456,7 +456,7 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
-  sceneName: GardenCollection
+  sceneName: Garden
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
   UngrabbedEntityLayer: Entity
@@ -503,7 +503,7 @@ GameObject:
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0
   m_StaticEditorFlags: 0
-  m_IsActive: 0
+  m_IsActive: 1
 --- !u!224 &4608517057004592366
 RectTransform:
   m_ObjectHideFlags: 0

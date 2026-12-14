@@ -3,6 +3,7 @@ using System.Collections;
 using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.SceneManagement;
+using UnityEngine.UI;
 
 public class SuikaGameFonction : MonoBehaviour
 {
@@ -14,6 +15,18 @@ public class SuikaGameFonction : MonoBehaviour
     private string _currentScene;
 
     public GameObject pauseMenuRef;
+
+    [Header("Hide UI")]
+    [Tooltip("Bouton qui appelle HideUI(). Si le script est sur le bouton, laisse ce champ vide.")]
+    [SerializeField] private Button hideButton;
+    [SerializeField] private List<GameObject> objectsToHide = new List<GameObject>();
+    [Tooltip("Sprite affiché quand l'interface est masquée.")]
+    [SerializeField] private Sprite hide;
+    [Tooltip("Sprite affiché quand l'interface est visible.")]
+    [SerializeField] private Sprite unhide;
+
+    private bool _uiHidden;
+    private readonly List<GameObject> _hiddenObjects = new List<GameObject>();
     
     [Header("Scene Camera")]
     public string sceneName;
@@ -43,6 +56,12 @@ public class SuikaGameFonction : MonoBehaviour
     
     private SoftBodyGrabber _currentSoftBodyGrabber;
     private GatshaSlingshotController _currentGatshaSlingshotController;
+
+    private void Awake()
+    {
+        if (hideButton == null) TryGetComponent(out hideButton);
+        RefreshHideButton();
+    }
 
     
     void Start()
@@ -155,6 +174,51 @@ public class SuikaGameFonction : MonoBehaviour
         if (currentSuikaManager != null) currentSuikaManager.SetPause(value);
         if (currentPhysicsManager != null) currentPhysicsManager.SetPause(value);
         if (pauseMenuRef != null) pauseMenuRef.SetActive(value);
+    }
+
+    public void HideUI()
+    {
+        if (hideButton == null)
+        {
+            Debug.LogWarning("Assigne le bouton qui appelle HideUI dans le champ Hide Button.", this);
+            return;
+        }
+
+        _uiHidden = !_uiHidden;
+        if (_uiHidden)
+        {
+            // Le bouton et ses parents doivent rester disponibles pour réafficher l'interface.
+            Transform buttonTransform = hideButton.transform;
+            Image icon = hideButton.image;
+            foreach (GameObject target in objectsToHide)
+            {
+                if (target == null || !target.activeSelf) continue;
+                if (buttonTransform.IsChildOf(target.transform)) continue;
+                if (icon != null && icon.transform.IsChildOf(target.transform)) continue;
+
+                _hiddenObjects.Add(target);
+                target.SetActive(false);
+            }
+        }
+        else
+        {
+            // Ne pas rouvrir les menus qui étaient déjà fermés avant le clic.
+            foreach (GameObject target in _hiddenObjects)
+            {
+                if (target != null) target.SetActive(true);
+            }
+            _hiddenObjects.Clear();
+        }
+
+        RefreshHideButton();
+    }
+
+    private void RefreshHideButton()
+    {
+        if (hideButton == null || hideButton.image == null) return;
+
+        Sprite sprite = _uiHidden ? hide : unhide;
+        if (sprite != null) hideButton.image.sprite = sprite;
     }
 
     public void SetFavoritStateByButton()
@@ -338,8 +402,7 @@ public class SuikaGameFonction : MonoBehaviour
         {
             StartCoroutine(WaitForValidation());
         }
-
-
+        
     }
 
     private IEnumerator WaitForValidation()
