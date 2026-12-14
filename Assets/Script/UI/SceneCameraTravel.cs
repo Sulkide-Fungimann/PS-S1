@@ -16,7 +16,7 @@ public sealed class SceneCameraTravel : MonoBehaviour
     public string arrivalPointName = "CameraPoint";
 
     [Header("Travelling")]
-    [Min(0f)] [SerializeField] private float travelDuration = 2f;
+    [Min(0f)] [SerializeField] private float travelDuration = 1f;
     [SerializeField] private AnimationCurve movementCurve = AnimationCurve.EaseInOut(0f, 0f, 1f, 1f);
     [SerializeField] private bool useUnscaledTime = true;
 

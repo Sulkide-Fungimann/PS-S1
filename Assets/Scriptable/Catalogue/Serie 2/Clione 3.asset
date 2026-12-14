@@ -16,6 +16,10 @@ MonoBehaviour:
   SquishyName: Clione
   iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
   iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  SeriesId: 2
+  SquishyBackground: {fileID: 0}
+  SquishyBackgroundLock: {fileID: 0}
+  squishyTokenValue: 1
   RarityLevel: 3
   DropRate: 50
   SquishyPrefabCollection: {fileID: 3040693267928916011, guid: a2894d019e6306247aac87de9390dea5, type: 3}
