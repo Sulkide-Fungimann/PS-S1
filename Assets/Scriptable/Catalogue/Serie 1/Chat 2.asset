@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: f6333c0ea2a068143b0778e8909cad53
   SquishyName: Cat
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: 0c2127f789ae3ab498d276ec150edd90, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: c809c778ce45e43428ed98859e592e85, type: 3}
+  SeriesId: 1
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  squishyTokenValue: 1
   RarityLevel: 2
   DropRate: 50
   SquishyPrefabCollection: {fileID: 1478404525166110891, guid: 6d6fa65663d7d9345b74f6b8818af4be, type: 3}

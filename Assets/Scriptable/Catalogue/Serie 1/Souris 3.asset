@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: 6db1d6e244f85a64993d4e03ac825b3b
   SquishyName: Mouse
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: b7739508abf62064ba199dcff0899e72, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: fd9148f38acf1874ca80baed8df4a607, type: 3}
+  SeriesId: 1
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  squishyTokenValue: 1
   RarityLevel: 3
   DropRate: 50
   SquishyPrefabCollection: {fileID: 4833945426691268562, guid: 50e9fdb0efeed7d41964c0804f9b5096, type: 3}

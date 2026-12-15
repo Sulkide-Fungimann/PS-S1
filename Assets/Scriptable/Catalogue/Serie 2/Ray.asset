@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: 7d17b61257a4034458bf383d680da807
   SquishyName: Ray
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: bd6c361b23593bc478d439d319188444, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: 207b3a0b510f9aa47b1e505d2e80b60b, type: 3}
   SeriesId: 2
-  SquishyBackground: {fileID: 0}
-  SquishyBackgroundLock: {fileID: 0}
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
   squishyTokenValue: 1
   RarityLevel: 4
   DropRate: 50

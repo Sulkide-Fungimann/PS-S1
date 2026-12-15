@@ -14,8 +14,12 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: bd4e03b679107cd4f8527abc89a0d9a0
   SquishyName: Rabbit
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: 86913d29e5644da4bae315f6f11cb997, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: 844563d097c3f4d40afbbf5bd8fa95d3, type: 3}
+  SeriesId: 1
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  squishyTokenValue: 1
   RarityLevel: 1
   DropRate: 50
   SquishyPrefabCollection: {fileID: 423941276627124108, guid: 6ae8e80ecc86609449552c479a00c3ab, type: 3}

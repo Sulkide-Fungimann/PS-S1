@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: 394b115a5d73be142993ceda35747e50
   SquishyName: Star Fish
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: d25168619f4141e40be3bcc9da12856e, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: 5842090a92eb9e842a0d5edef4633959, type: 3}
   SeriesId: 2
-  SquishyBackground: {fileID: 0}
-  SquishyBackgroundLock: {fileID: 0}
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
   squishyTokenValue: 1
   RarityLevel: 2
   DropRate: 50

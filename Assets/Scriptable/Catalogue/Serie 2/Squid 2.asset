@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: 6fc867f4f0260684fbd51f5a22ee2534
   SquishyName: Squid
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: aa84b2230a682164a88e12d9e1b76b2b, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: 2b0223498d441134c94b3bcb68107987, type: 3}
   SeriesId: 2
-  SquishyBackground: {fileID: 0}
-  SquishyBackgroundLock: {fileID: 0}
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
   squishyTokenValue: 1
   RarityLevel: 2
   DropRate: 50
