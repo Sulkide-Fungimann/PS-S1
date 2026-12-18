@@ -10,7 +10,7 @@ using TMPro;
 public class SuikaManager : MonoBehaviour
 {
     private static SuikaManager _instance;
-    // Les zones actives oublient les anciennes boules avant leur réutilisation.
+
     internal static event Action<SuikaManager> RoundResetting;
     private int _outScreenLayer = -1;
     public static SuikaManager Instance
@@ -43,7 +43,7 @@ public class SuikaManager : MonoBehaviour
     public int CurrentScore => currentScore;
 
     [Min(0f)] public float DisplayedScoreSpeedToNewValue = 1f;
-    [SerializeField] private string displayedScore = "Score : 00000";
+    [SerializeField] private string displayedScore = "0";
     public string DisplayedScore => displayedScore;
 
     [Header("Score Scale Animation")]
@@ -75,7 +75,7 @@ public class SuikaManager : MonoBehaviour
     [Range(1, MaxScore)] public int BaseTokenStart = 1000;
     [Min(1f)] public float MultTokenStart = 2f;
     [Min(0)] public int MultTokenStep = 100;
-    public Slider TokenSlider;
+    public Image TokenFiller;
 
     [SerializeField, Min(0)] private int token;
     [SerializeField] private int currentTokenThreshold;
@@ -1213,14 +1213,12 @@ public class SuikaManager : MonoBehaviour
 
     public void RefreshTokenSlider()
     {
-        if (TokenSlider == null) return;
-        TokenSlider.interactable = false;
-        TokenSlider.wholeNumbers = true;
+        if (TokenFiller == null) return;
+        TokenFiller.type = Image.Type.Filled;
+        
+        TokenFiller.fillAmount = Mathf.Lerp(currentTokenThreshold, nextTokenThreshold, currentScore);
+        
 
-        TokenSlider.minValue = 0f;
-        TokenSlider.maxValue = nextTokenThreshold;
-        TokenSlider.minValue = currentTokenThreshold;
-        TokenSlider.SetValueWithoutNotify(currentScore);
     }
 
     [UnityEngine.Scripting.Preserve]
@@ -1255,7 +1253,7 @@ public class SuikaManager : MonoBehaviour
 
     public void RefreshScoreText()
     {
-        displayedScore = "Score : " + _displayedScoreValue.ToString("D5");
+        displayedScore = _displayedScoreValue.ToString();
     }
 
     public void OnPlayerDamaged()
