@@ -14,11 +14,11 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::Squishy
   saveId: 3f7e9426e930651419a27c352e2cdd5e
   SquishyName: Clione
-  iconLocked: {fileID: 21300000, guid: b46174ecfa7cd8d46931156ec4b1eb8f, type: 3}
-  iconUnlocked: {fileID: 21300000, guid: 3807b51f8da6e4c49bf36b856ec7048a, type: 3}
+  iconLocked: {fileID: 21300000, guid: 31b67a35ac4a5f64cb480632c4cd28ee, type: 3}
+  iconUnlocked: {fileID: 21300000, guid: f7896c402bf65fe43a5eb9de0e35e9bc, type: 3}
   SeriesId: 2
-  SquishyBackground: {fileID: 0}
-  SquishyBackgroundLock: {fileID: 0}
+  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
   squishyTokenValue: 1
   RarityLevel: 2
   DropRate: 50
