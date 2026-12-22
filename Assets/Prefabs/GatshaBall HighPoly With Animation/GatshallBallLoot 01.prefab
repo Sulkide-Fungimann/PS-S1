@@ -134,7 +134,7 @@ GameObject:
   - component: {fileID: 3533613296955252252}
   - component: {fileID: 8986853890712575441}
   m_Layer: 0
-  m_Name: GashaBall_Open
+  m_Name: GatshallBallLoot 01
   m_TagString: Untagged
   m_Icon: {fileID: 0}
   m_NavMeshLayer: 0

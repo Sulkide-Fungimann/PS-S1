@@ -11,7 +11,20 @@ public class SoftBodySkin : MonoBehaviour
     [SerializeField] private bool recalculateTangents = false;
     [Header("Debug - lecture pendant Play")]
     [SerializeField] private int boundVertexCount;
+    [Tooltip("Sommets liés par extrapolation. Ils restent animés.")]
     [SerializeField] private int outsideVertexCount;
+    [SerializeField] private float maximumBarycentricDistance;
+    private Bounds _worldBounds;
+
+    internal Mesh RestMesh
+    {
+        get
+        {
+            var filter = _filter != null ? _filter : GetComponent<MeshFilter>();
+            if (filter == null) return null;
+            return _deformedMesh != null && filter.sharedMesh == _deformedMesh ? _sourceMesh : filter.sharedMesh;
+        }
+    }
 
     private SoftBodyEntity _attachedBody;
     private MeshFilter _filter;
@@ -36,6 +49,7 @@ public class SoftBodySkin : MonoBehaviour
         }
         if (!body.AttachSkin(this))
         {
+            Debug.LogWarning("Un seul SoftBodySkin par SoftBodyEntity. Fusionne les sous-maillages visuels.", this);
             return;
         }
         _attachedBody = body;
@@ -49,15 +63,18 @@ public class SoftBodySkin : MonoBehaviour
         ReleaseGeneratedMesh();
         boundVertexCount = 0;
         outsideVertexCount = 0;
+        maximumBarycentricDistance = 0f;
         _sourceMesh = _filter.sharedMesh;
         if (_sourceMesh == null || !_sourceMesh.isReadable)
         {
+            Debug.LogError(name + " — Mesh visuel absent ou non lisible. Active Read/Write Enabled.", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
         for (int submesh = 0; submesh < _sourceMesh.subMeshCount; submesh++)
         {
             if (_sourceMesh.GetTopology(submesh) == MeshTopology.Triangles) continue;
+            Debug.LogError(name + " — Le mesh visuel doit être triangulé.", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
@@ -69,19 +86,17 @@ public class SoftBodySkin : MonoBehaviour
             _attachedBody.RefreshSkinVisibility();
             return;
         }
-        _bindings = new SoftBodyEntity.SkinBinding[sourceVertices.Length];
-        Matrix4x4 visualToBody = _attachedBody.transform.worldToLocalMatrix * transform.localToWorldMatrix;
-        for (int i = 0; i < sourceVertices.Length; i++)
+        Matrix4x4 visualToBody = _attachedBody.ToBody(transform);
+        if (!_attachedBody.BindSkin(_sourceMesh, visualToBody, sourceVertices, out _bindings,
+            out outsideVertexCount, out maximumBarycentricDistance))
         {
-            Vector3 restLocalPoint = visualToBody.MultiplyPoint3x4(sourceVertices[i]);
-            if (!_attachedBody.TryCreateSkinBinding(restLocalPoint, out _bindings[i])) outsideVertexCount++;
-        }
-        if (outsideVertexCount > 0)
-        {
+            Debug.LogError(name + " — Liaison du mesh impossible. Vérifie la géométrie.", this);
             _attachedBody.RefreshSkinVisibility();
             return;
         }
-        
+        if (maximumBarycentricDistance > 0.75f)
+            Debug.LogWarning(name + " — Certains sommets sont loin de la cage. Augmente la résolution ou ajuste le proxy.", this);
+
         _deformedMesh = Instantiate(_sourceMesh);
         _deformedMesh.name = _sourceMesh.name + " - Soft body instance";
         _deformedMesh.MarkDynamic();
@@ -95,19 +110,20 @@ public class SoftBodySkin : MonoBehaviour
         _attachedBody.RefreshSkinVisibility();
     }
 
-    private void UpdateWorldVertices()
-    {
-        for (int i = 0; i < _bindings.Length; i++)
-            _worldVertices[i] = _attachedBody.EvaluateSkinBinding(_bindings[i]);
-    }
-
     internal void UpdateVisual()
     {
         if (!IsBound || _attachedBody == null || _deformedMesh == null) return;
-        UpdateWorldVertices();
         Matrix4x4 worldToVisual = transform.worldToLocalMatrix;
+        Vector3 min = Vector3.positiveInfinity, max = Vector3.negativeInfinity;
         for (int i = 0; i < _localVertices.Length; i++)
-            _localVertices[i] = worldToVisual.MultiplyPoint3x4(_worldVertices[i]);
+        {
+            Vector3 p = _attachedBody.EvaluateSkinBinding(_bindings[i]);
+            _worldVertices[i] = p;
+            _localVertices[i] = worldToVisual.MultiplyPoint3x4(p);
+            min = Vector3.Min(min, p);
+            max = Vector3.Max(max, p);
+        }
+        _worldBounds = new Bounds((min + max) * 0.5f, max - min + Vector3.one * 0.0001f);
         _deformedMesh.vertices = _localVertices;
         _deformedMesh.RecalculateNormals();
         if (recalculateTangents && _hasUV) _deformedMesh.RecalculateTangents();
@@ -119,7 +135,8 @@ public class SoftBodySkin : MonoBehaviour
         hitDistance = float.PositiveInfinity;
         hitPoint = Vector3.zero;
         if (!IsBound || _attachedBody == null) return false;
-        UpdateWorldVertices();
+        // Les doigts posés pendant la même image testent la même surface affichée.
+        if (!_worldBounds.IntersectRay(ray)) return false;
         Vector3 direction = ray.direction.normalized;
         for (int i = 0; i < _triangles.Length; i += 3)
         {
@@ -144,6 +161,10 @@ public class SoftBodySkin : MonoBehaviour
     private void ReleaseGeneratedMesh()
     {
         IsBound = false;
+        _bindings = null;
+        _triangles = null;
+        _worldVertices = null;
+        _localVertices = null;
         if (_deformedMesh == null) return;
         if (_filter != null && _filter.sharedMesh == _deformedMesh) _filter.sharedMesh = _sourceMesh;
         Destroy(_deformedMesh);

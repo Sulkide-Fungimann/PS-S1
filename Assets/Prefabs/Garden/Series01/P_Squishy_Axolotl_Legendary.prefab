@@ -57,6 +57,11 @@ MonoBehaviour:
   enableDebug: 1
   debugOnContact: 0
   colliderGizmoColor: {r: 1, g: 0, b: 0, a: 1}
+  cageMode: 0
+  cageSource: {fileID: 0}
+  cageResolution: 3
+  cageMargin: 0.35
+  bakedCage: {fileID: 0}
   size: 1.33
   subdivisions: 3
   particleMass: 1
@@ -67,7 +72,7 @@ MonoBehaviour:
   damping: 0.5
   collideWithWorld: 1
   collideWithPassives: 1
-  collideWithActives: 1
+  collideWithActives: 0
   particleRadius: 0.025
   drawGizmos: 1
   pointGizmoRadius: 0.04
@@ -263,6 +268,7 @@ MonoBehaviour:
   recalculateTangents: 0
   boundVertexCount: 0
   outsideVertexCount: 0
+  maximumBarycentricDistance: 0
 --- !u!4 &8774293417049338259 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 75faf70621d9e7243b0e60d10d52b2d2, type: 3}

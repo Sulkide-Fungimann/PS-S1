@@ -130,6 +130,32 @@ public class SuikaManager : MonoBehaviour
     public GameObject GoEnd;
     public CountdownAnimationSettings EndAnimation = new CountdownAnimationSettings();
 
+    [Header("Fondu de l'interface de jeu")]
+    [Tooltip("Groupe du score, du chrono, des vies et des boutons de jeu. Laisser le panneau de résultats en dehors de ce groupe.")]
+    public CanvasGroup GameplayUI;
+    [Min(0f), Tooltip("Durée du fondu en secondes à l'arrivée des récompenses. 0 masque immédiatement l'interface.")]
+    public float GameplayFadeDuration = 0.35f;
+
+    private CanvasGroup _fadedGameplayUI;
+    private float _gameplayAlpha;
+    private bool _gameplayInteractable;
+    private bool _gameplayBlocksRaycasts;
+
+    [Header("Cadre de fin du chrono")]
+    [Tooltip("Image active avec un centre transparent. Garder son alpha à 1 pour obtenir toute l'intensité du cadre.")]
+    public Image TimerWarningFrame;
+    [Min(0f), Tooltip("Temps restant en secondes à partir duquel le cadre apparaît. 0 désactive l'alerte.")]
+    public float FrameWarningSeconds = 10f;
+    [Min(0.1f), Tooltip("Pulsations par seconde au début de l'alerte.")]
+    public float FrameStartFrequency = 0.8f;
+    [Min(0.1f), Tooltip("Pulsations par seconde à la fin de l'alerte.")]
+    public float FrameEndFrequency = 2.4f;
+    [Range(0f, 1f), Tooltip("Opacité maximale des premières pulsations.")]
+    public float FrameStartAlpha = 0.25f;
+    [Range(0f, 1f), Tooltip("Opacité maximale des dernières pulsations.")]
+    public float FrameEndAlpha = 1f;
+    private bool _framePulsing;
+
     [Header("Résultats de la partie")]
     public RectTransform ResultsPopup;
     public RectTransform PointA;
@@ -144,8 +170,25 @@ public class SuikaManager : MonoBehaviour
 
     private Sequence _resultsSequence;
     private int _tokensBeforeResult;
+    private int _tokensAlreadySaved;
+    private int _tokensToTransfer;
     private bool _resultsSaved;
     private bool _newRecord;
+
+    [Header("Prolongation par publicité")]
+    public AdManager Ads;
+    [Tooltip("Bouton du panneau de résultats. Le clic est relié automatiquement.")]
+    public Button ContinueAdButton;
+    [Tooltip("Facultatif. Laisser vide pour conserver le texte personnalisé du bouton.")]
+    public TMP_Text ContinueAdLabel;
+    [Min(0.1f), Tooltip("Durée de jeu accordée après la publicité, en secondes.")]
+    public float AdBonusSeconds = 30f;
+
+    private AdManager _activeAd;
+    private float _pendingBonusSeconds;
+    public bool HasUsedAdContinue { get; private set; }
+    // Même avec les vies seules, la prolongation doit s'arrêter au bout de X secondes.
+    private bool TimerActive => UseGameTimer || HasUsedAdContinue;
 
     public bool IsStartCountdownPlaying => _startCountdownSequence != null;
     public bool IsEnding => _isEnding;
@@ -313,7 +356,15 @@ public class SuikaManager : MonoBehaviour
             Debug.LogError("SuikaManager : assigne un panneau de la scène qui ne contient pas le manager.", this);
             ResultsPopup = null;
         }
+        if (Ads == null) Ads = GetComponent<AdManager>();
+        if (ContinueAdButton != null)
+            ContinueAdButton.onClick.AddListener(WatchAdToContinue);
         HideResults();
+        if (TimerWarningFrame != null)
+        {
+            TimerWarningFrame.raycastTarget = false;
+            HideWarningFrame();
+        }
 
         if (addScoreRefs != null)
             _scoreBaseScale = addScoreRefs.transform.localScale;
@@ -337,7 +388,7 @@ public class SuikaManager : MonoBehaviour
         {
             InitializeCountdownVisuals();
             ResetPlayerLife();
-            ResetGameTimer();
+            ResetGameTimer(GameDuration);
             if (AnimateStartRestart)
                 Debug.LogWarning("SuikaManager : Start Automatically est decoche. Appeler StartGame() pour lancer la partie et son decompte.", this);
         }
@@ -389,7 +440,10 @@ public class SuikaManager : MonoBehaviour
             else if (clearBoard || ball.IsActionBall) RecycleBall(ball);
         }
 
-        // Ces valeurs ne servent qu'à l'affichage du résultat précédent.
+        // Une nouvelle partie rétablit le droit à une pub. Une reprise ne passe pas ici.
+        HasUsedAdContinue = false;
+        _tokensAlreadySaved = 0;
+        _tokensToTransfer = 0;
         _tokensBeforeResult = 0;
         _resultsSaved = false;
         _newRecord = false;
@@ -398,7 +452,7 @@ public class SuikaManager : MonoBehaviour
         ResetScore();
         IsDefeated = false;
         ResetPlayerLife();
-        ResetGameTimer();
+        ResetGameTimer(GameDuration);
         UpdateNextActionTimer();
         actionCountdown = Mathf.Max(0f, startDelay);
         _startPending = true;
@@ -415,8 +469,6 @@ public class SuikaManager : MonoBehaviour
             _spawningAfterCountdown = true;
         }
 
-        if (TimerSlider != null) TimerSlider.gameObject.SetActive(UseGameTimer);
-
         foreach (var heart in HeartUiByOrderList)
         {
             if (heart != null && heart.transform.parent != null)
@@ -428,6 +480,8 @@ public class SuikaManager : MonoBehaviour
 
     public void StopGame()
     {
+        if (_activeAd != null) _activeAd.Cancel();
+        _activeAd = null;
         CancelCountdownAnimations();
         HideResults();
         _pauseRequested = false;
@@ -435,6 +489,7 @@ public class SuikaManager : MonoBehaviour
         _spawningAfterCountdown = false;
         _isEnding = false;
         ApplyPauseState(false);
+        HideWarningFrame();
         StopTimerAnimation();
         IsGameRunning = false;
         IsSpawning = false;
@@ -447,6 +502,7 @@ public class SuikaManager : MonoBehaviour
         if (IsDefeated || _isEnding || !isActiveAndEnabled) return;
         if (value)
         {
+            HideWarningFrame();
             _pauseRequested = true;
             HoldGameplay();
             CancelCountdownAnimations();
@@ -683,12 +739,13 @@ public class SuikaManager : MonoBehaviour
         _spawningAfterCountdown = false;
         ApplyPauseState(false);
 
+        UpdateWarningFrame();
         UpdateEndCountdown();
     }
 
     private void UpdateEndCountdown()
     {
-        if (!AnimateEnd || !UseGameTimer || IsPaused || IsDefeated)
+        if (!AnimateEnd || !TimerActive || IsPaused || IsDefeated)
         {
             CancelEndDigit();
             return;
@@ -785,6 +842,7 @@ public class SuikaManager : MonoBehaviour
         Vector3 destination = PointZ != null ? PointZ.position : ResultsPopup.position;
         if (PointA != null) ResultsPopup.position = PointA.position;
         ResultsPopup.gameObject.SetActive(true);
+        RefreshAdOffer();
 
         Sequence sequence = DOTween.Sequence();
         _resultsSequence = sequence;
@@ -792,8 +850,10 @@ public class SuikaManager : MonoBehaviour
         sequence.Append(ResultsPopup.DOMove(destination, Mathf.Max(0.01f, PopupMoveDuration))
             .SetEase(Ease.OutCubic));
 
+        FadeGameplayUI(sequence);
+
         // Le crédit est déjà enregistré. Les deux compteurs suivent un seul entier.
-        if (_resultsSaved && token > 0)
+        if (_resultsSaved && _tokensToTransfer > 0)
         {
             int transferred = 0;
             sequence.Append(DOTween.To(() => transferred, value =>
@@ -801,7 +861,7 @@ public class SuikaManager : MonoBehaviour
                 if (value == transferred) return;
                 transferred = value;
                 DisplayResultTokens(value);
-            }, token, Mathf.Max(0.01f, TokenTransferDuration)).SetEase(Ease.Linear));
+            }, _tokensToTransfer, Mathf.Max(0.01f, TokenTransferDuration)).SetEase(Ease.Linear));
         }
         sequence.OnComplete(() => _resultsSequence = null);
         sequence.Play();
@@ -815,7 +875,7 @@ public class SuikaManager : MonoBehaviour
 
     private void DisplayResultTokens(int transferred)
     {
-        int remaining = token - transferred;
+        int remaining = _tokensToTransfer - transferred;
         SetResultText(SavedTokenTexts, (_tokensBeforeResult + transferred).ToString("D3"));
         string gain = remaining > 0 ? "+" + remaining : "0";
         if (!_resultsSaved) gain += " (non enregistré)";
@@ -827,12 +887,101 @@ public class SuikaManager : MonoBehaviour
         }
     }
 
+    private void FadeGameplayUI(Sequence sequence)
+    {
+        if (GameplayUI == null) return;
+        if (ResultsPopup.IsChildOf(GameplayUI.transform))
+        {
+            Debug.LogWarning("SuikaManager : place Results Popup en dehors de Gameplay UI pour pouvoir masquer l'interface de jeu.", this);
+            return;
+        }
+
+        // Mémorise l'état réel du groupe pour le restaurer même si Rejouer coupe le fondu.
+        _fadedGameplayUI = GameplayUI;
+        _gameplayAlpha = GameplayUI.alpha;
+        _gameplayInteractable = GameplayUI.interactable;
+        _gameplayBlocksRaycasts = GameplayUI.blocksRaycasts;
+        GameplayUI.interactable = false;
+        GameplayUI.blocksRaycasts = false;
+
+        // Le fondu partage la séquence du panneau et fonctionne lorsque le jeu est en pause.
+        if (GameplayFadeDuration > 0f)
+            sequence.Join(GameplayUI.DOFade(0f, GameplayFadeDuration).SetEase(Ease.InOutSine));
+        else
+            GameplayUI.alpha = 0f;
+    }
+
     private void HideResults()
     {
         _resultsSequence?.Kill();
         _resultsSequence = null;
+        if (_fadedGameplayUI != null)
+        {
+            _fadedGameplayUI.alpha = _gameplayAlpha;
+            _fadedGameplayUI.interactable = _gameplayInteractable;
+            _fadedGameplayUI.blocksRaycasts = _gameplayBlocksRaycasts;
+        }
+        _fadedGameplayUI = null;
+        if (ContinueAdButton != null) ContinueAdButton.gameObject.SetActive(false);
         if (ResultsPopup != null) ResultsPopup.gameObject.SetActive(false);
         if (NewOne != null) NewOne.SetActive(false);
+    }
+
+    private bool CanContinueWithAd =>
+        isActiveAndEnabled && IsDefeated && IsPaused && !_isEnding && !HasUsedAdContinue
+        && _activeAd == null && ResultsPopup != null && ResultsPopup.gameObject.activeInHierarchy
+        && IsPositiveFinite(AdBonusSeconds) && Ads != null && Ads.CanShow;
+
+    private void RefreshAdOffer()
+    {
+        if (ContinueAdButton == null) return;
+        bool available = CanContinueWithAd;
+        if (available && ContinueAdLabel != null)
+            ContinueAdLabel.text = $"Voir une pub  +{AdBonusSeconds:0.##} s";
+        ContinueAdButton.interactable = available;
+        ContinueAdButton.gameObject.SetActive(available);
+    }
+
+    public void WatchAdToContinue()
+    {
+        if (!CanContinueWithAd) return;
+
+        // Termine le transfert visuel si le joueur touche le bouton dès son apparition.
+        _resultsSequence?.Complete();
+        _activeAd = Ads;
+        _pendingBonusSeconds = AdBonusSeconds;
+        if (ContinueAdButton != null) ContinueAdButton.gameObject.SetActive(false);
+        ResultsPopup.gameObject.SetActive(false);
+        if (!_activeAd.TryShow(OnAdFinished))
+            OnAdFinished(false);
+    }
+
+    private void OnAdFinished(bool earned)
+    {
+        if (_activeAd == null) return;
+        _activeAd = null;
+        if (!isActiveAndEnabled || !IsDefeated || !IsPaused || HasUsedAdContinue) return;
+        if (!earned)
+        {
+            // En cas d'erreur, revenir aux résultats sans nouveau crédit ni bonus.
+            if (ResultsPopup != null) ResultsPopup.gameObject.SetActive(true);
+            RefreshAdOffer();
+            return;
+        }
+
+        HasUsedAdContinue = true;
+        HideResults();
+        IsDefeated = false;
+        if (UseLifeSystem && playerCurrentLife <= 0)
+        {
+            playerCurrentLife = 1;
+            UpdateHeartUI();
+        }
+
+        // Cette reprise conserve les boules, les seuils et la prochaine action.
+        ResetGameTimer(_pendingBonusSeconds);
+        _startPending = true;
+        BeginStartCountdown();
     }
 
     private void Update()
@@ -884,15 +1033,16 @@ public class SuikaManager : MonoBehaviour
             actionCountdown = GetActionDelay();
     }
 
-    private void ResetGameTimer()
+    private void ResetGameTimer(float duration)
     {
+        HideWarningFrame();
         StopTimerAnimation();
-        _initialGameDuration = IsPositiveFinite(GameDuration)
-            ? Mathf.Max(0.01f, GameDuration) : 120f;
+        _initialGameDuration = IsPositiveFinite(duration)
+            ? Mathf.Max(0.01f, duration) : 120f;
         remainingGameTime = _initialGameDuration;
         if (TimerSlider != null)
         {
-            TimerSlider.gameObject.SetActive(UseGameTimer);
+            TimerSlider.gameObject.SetActive(TimerActive);
             TimerSlider.interactable = false;
             TimerSlider.wholeNumbers = false;
             TimerSlider.minValue = 0f;
@@ -903,8 +1053,9 @@ public class SuikaManager : MonoBehaviour
 
     private void UpdateGameTimer(float deltaTime)
     {
-        if (!UseGameTimer || IsDefeated)
+        if (!TimerActive || IsDefeated)
         {
+            if (_framePulsing) HideWarningFrame();
             StopTimerAnimation();
             CancelEndDigit();
             return;
@@ -915,6 +1066,7 @@ public class SuikaManager : MonoBehaviour
         else
         {
             UpdateTimerAnimation(deltaTime);
+            UpdateWarningFrame();
             UpdateEndCountdown();
         }
     }
@@ -923,6 +1075,40 @@ public class SuikaManager : MonoBehaviour
     {
         if (TimerSlider != null)
             TimerSlider.SetValueWithoutNotify(GameTimerProgress);
+    }
+
+    private void HideWarningFrame()
+    {
+        if (TimerWarningFrame != null)
+            TimerWarningFrame.canvasRenderer.SetAlpha(0f);
+        _framePulsing = false;
+    }
+
+    private void UpdateWarningFrame()
+    {
+        if (TimerWarningFrame == null) return;
+
+        // Si la partie est très courte, l'alerte commence dès le départ.
+        float duration = Mathf.Min(FrameWarningSeconds, _initialGameDuration);
+        if (!TimerActive || duration <= 0f || remainingGameTime > duration || remainingGameTime <= 0f)
+        {
+            if (_framePulsing) HideWarningFrame();
+            return;
+        }
+
+        // La fréquence augmente linéairement. Sa moyenne sur le temps écoulé
+        // donne le nombre de cycles sans dérive ni saut à la reprise.
+        float elapsed = duration - remainingGameTime;
+        float progress = Mathf.Clamp01(elapsed / duration);
+        float startHz = Mathf.Max(0.1f, FrameStartFrequency);
+        float endHz = Mathf.Max(startHz, FrameEndFrequency);
+        float cycles = elapsed * Mathf.Lerp(startHz, endHz, 0.5f * progress);
+        float pulse = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * cycles);
+        float peak = Mathf.Lerp(FrameStartAlpha, Mathf.Max(FrameStartAlpha, FrameEndAlpha), progress);
+
+        // Le CanvasRenderer multiplie l'alpha de l'image sans modifier le sprite ni sa couleur.
+        _framePulsing = true;
+        TimerWarningFrame.canvasRenderer.SetAlpha(Mathf.Clamp01(peak) * pulse);
     }
 
     private void UpdateTimerAnimation(float deltaTime)
@@ -1018,18 +1204,24 @@ public class SuikaManager : MonoBehaviour
     {
         if (IsDefeated || _isEnding) return;
         IsDefeated = true;
-        regenerationCooldownRemaining = 0f;
-        regenerationProgress = 0f;
-        StopGame();
-        ApplyPauseState(true);
+        // Geler la séquence courante. StopGame effacerait l'action et son index.
+        HoldGameplay();
+        _startPending = false;
+        CancelCountdownAnimations();
+        HideWarningFrame();
+        StopTimerAnimation();
 
         // Une fusion à la dernière seconde peut avoir laissé le score du HUD en retard.
         _displayedScoreValue = currentScore;
         RefreshScoreText();
         _tokensBeforeResult = SaveSystem.CurrentToken;
         int previousBest = SaveSystem.BestScore;
-        _resultsSaved = SaveSystem.SaveGameResults(currentScore, token);
-        _newRecord = _resultsSaved && currentScore > previousBest;
+        // SaveGameResults additionne les jetons au solde. Ne verser que le reliquat,
+        // même si la première sauvegarde a échoué et doit être retentée en totalité.
+        _tokensToTransfer = Mathf.Max(0, token - _tokensAlreadySaved);
+        _resultsSaved = SaveSystem.SaveGameResults(currentScore, _tokensToTransfer);
+        if (_resultsSaved) _tokensAlreadySaved = token;
+        _newRecord = _resultsSaved && (_newRecord || currentScore > previousBest);
         if (!_resultsSaved)
             Debug.LogError("SuikaManager : résultats non enregistrés, solde et record inchangés.", this);
         if (!IsDefeated || !isActiveAndEnabled) return;
@@ -1572,6 +1764,8 @@ public class SuikaManager : MonoBehaviour
         CancelCountdownAnimations();
         StopTimerAnimation();
         if (_instance != this) return;
+        if (ContinueAdButton != null)
+            ContinueAdButton.onClick.RemoveListener(WatchAdToContinue);
         ReleaseGameplayPhysics();
         SceneManager.sceneLoaded -= OnSceneLoaded;
         if (_poolRoot != null) Destroy(_poolRoot.gameObject);

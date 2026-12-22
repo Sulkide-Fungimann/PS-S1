@@ -944,6 +944,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
+  hideButton: {fileID: 0}
+  objectsToHide: []
+  hide: {fileID: 0}
+  unhide: {fileID: 0}
   sceneName: MainMenu
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -3399,6 +3403,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
+  hideButton: {fileID: 0}
+  objectsToHide: []
+  hide: {fileID: 0}
+  unhide: {fileID: 0}
   sceneName: MainMenu
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -4505,6 +4513,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
+  hideButton: {fileID: 0}
+  objectsToHide: []
+  hide: {fileID: 0}
+  unhide: {fileID: 0}
   sceneName: MainMenu
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -5519,6 +5531,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
+  hideButton: {fileID: 0}
+  objectsToHide: []
+  hide: {fileID: 0}
+  unhide: {fileID: 0}
   sceneName: MainMenu
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -5705,25 +5721,6 @@ MonoBehaviour:
   drawPrice: 3
   allSquishies:
   - {fileID: 11400000, guid: 14a9458ae4b0aad4bae7fcdc2d78781d, type: 2}
-  - {fileID: 11400000, guid: 4827c176c51e85f45b8860955c787cbc, type: 2}
-  - {fileID: 11400000, guid: f6333c0ea2a068143b0778e8909cad53, type: 2}
-  - {fileID: 11400000, guid: 36cdab371519d9e4c9d4baa735a31f02, type: 2}
-  - {fileID: 11400000, guid: b99e18aae2eb9174a9bfefdb3dd5990b, type: 2}
-  - {fileID: 11400000, guid: 3f7e9426e930651419a27c352e2cdd5e, type: 2}
-  - {fileID: 11400000, guid: 4cb2d99e0007f02478fe0826c9370deb, type: 2}
-  - {fileID: 11400000, guid: bd4e03b679107cd4f8527abc89a0d9a0, type: 2}
-  - {fileID: 11400000, guid: 0586494b2d62b874d9c96878daae7792, type: 2}
-  - {fileID: 11400000, guid: 5353007f1bf02f2458f6a2493591ef08, type: 2}
-  - {fileID: 11400000, guid: 7d17b61257a4034458bf383d680da807, type: 2}
-  - {fileID: 11400000, guid: 0fa2c17d45120e942b7c526a4f9c5373, type: 2}
-  - {fileID: 11400000, guid: 7d01b9eee2c37f849bd6a654718f133c, type: 2}
-  - {fileID: 11400000, guid: 6db1d6e244f85a64993d4e03ac825b3b, type: 2}
-  - {fileID: 11400000, guid: f33956fbdfb5d2342bcb83039264c307, type: 2}
-  - {fileID: 11400000, guid: 6fc867f4f0260684fbd51f5a22ee2534, type: 2}
-  - {fileID: 11400000, guid: a7f1dd72c141eeb41b541970a954e0fb, type: 2}
-  - {fileID: 11400000, guid: 46612313ea126974aab84faacb4bd4ab, type: 2}
-  - {fileID: 11400000, guid: 394b115a5d73be142993ceda35747e50, type: 2}
-  - {fileID: 11400000, guid: 71347ce3679dfd142a57e6d55f60f996, type: 2}
   crank: {fileID: 1566856823}
   buyButton: {fileID: 531178710}
   zoomButton: {fileID: 656943087}
@@ -5734,20 +5731,19 @@ MonoBehaviour:
   disabledRerollColor: {r: 0.52, g: 0.52, b: 0.52, a: 0.85}
   ballContainer: {fileID: 1886156203}
   rarity1Balls:
-  - {fileID: 7576760175361645299, guid: 9c670f00cad496943a0d57a3c05c2491, type: 3}
+  - {fileID: 8249080344025215048, guid: e1d9c1699641e434aa20a76dedf23126, type: 3}
   rarity2Balls:
-  - {fileID: 7576760175361645299, guid: 9c670f00cad496943a0d57a3c05c2491, type: 3}
+  - {fileID: 8249080344025215048, guid: e1d9c1699641e434aa20a76dedf23126, type: 3}
   rarity3Balls:
-  - {fileID: 7576760175361645299, guid: 9c670f00cad496943a0d57a3c05c2491, type: 3}
+  - {fileID: 8249080344025215048, guid: e1d9c1699641e434aa20a76dedf23126, type: 3}
   rarity4Balls:
-  - {fileID: 7576760175361645299, guid: 9c670f00cad496943a0d57a3c05c2491, type: 3}
+  - {fileID: 8249080344025215048, guid: e1d9c1699641e434aa20a76dedf23126, type: 3}
   animator: {fileID: 1989026955}
   animationLayer: 0
   idleStateName: Base Layer.A_GashaBall_Blank
   insertionStateName: Base Layer.A_CoinInsert
   dropStateName: Base Layer.A_GashaBall_Drop
   zoomStateName: Base Layer.A_GashaBall_Zoom
-  revealStateName: Base Layer.A_GashaBall_Reveal
   animationTimeout: 30
   useUnscaledAnimationTime: 1
   doubleTapWindow: 0.32

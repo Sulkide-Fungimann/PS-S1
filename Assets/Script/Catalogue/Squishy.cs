@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using UnityEngine;
 
 [CreateAssetMenu(fileName = "Squishy", menuName = "Suika/Catalogue Item")]
@@ -22,6 +23,16 @@ public sealed class Squishy : ScriptableObject
     public float DropRate = 1f;
     public GameObject SquishyPrefabCollection;
     public GameObject SquishyPrefabGarden;
+
+    [System.Serializable]
+    public sealed class VFXTimingEntry
+    {
+        [InspectorName("VXFPrefab")] public GameObject VXFPrefab;
+        [Min(0f)] public float Timer;
+    }
+
+    [InspectorName("VFX Timing")]
+    public List<VFXTimingEntry> VFXTiming = new List<VFXTimingEntry>();
 
     public string SaveId
     {

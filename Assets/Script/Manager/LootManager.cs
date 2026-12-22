@@ -47,7 +47,6 @@ public class LootManager : MonoBehaviour
     public string insertionStateName = "Base Layer.InsertToken";
     public string dropStateName = "Base Layer.BallDrop";
     public string zoomStateName = "Base Layer.Zoom";
-    public string revealStateName = "Base Layer.Reveal";
     [FormerlySerializedAs("insertionTimeout"), Min(1f)] public float animationTimeout = 30f;
     public bool useUnscaledAnimationTime = true;
     [Range(0.15f, 0.6f)] public float doubleTapWindow = 0.32f;
@@ -80,7 +79,6 @@ public class LootManager : MonoBehaviour
 
     public ShopPhase Phase { get; private set; }
 
-    // Lecture seule. La manivelle et la chute appartiennent toutes les deux à l'étape 2.
     public int CurrentStep => Phase switch
     {
         ShopPhase.Idle or ShopPhase.Inserting => 1,
@@ -105,7 +103,14 @@ public class LootManager : MonoBehaviour
     private float deadline;
     private bool purchasing, showInsufficient;
     private GameObject chosenBall, spawnedBall;
+    private static readonly int StartAnimationReveal = Animator.StringToHash("StartAnimationReveal");
     private Animator ballAnimator;
+    private int closedStateHash, revealStateHash;
+    private int nextVfxIndex = -1;
+    private double lastVfxTime;
+    private bool unscaledVfx;
+
+    private double VfxTime => unscaledVfx ? Time.unscaledTimeAsDouble : Time.timeAsDouble;
 
     private sealed class Feedback
     {
@@ -150,7 +155,6 @@ public class LootManager : MonoBehaviour
             crank.Completed -= OnCrankCompleted;
             crank.SetInteractable(false);
         }
-        // La récompense a déjà été sauvegardée. Aucun remboursement à la fermeture.
         StopFeedback();
         ClearBall();
         doubleTap.Reset();
@@ -169,7 +173,6 @@ public class LootManager : MonoBehaviour
         phaseFrame = Time.frameCount;
         doubleTap.Reset();
 
-        // Le manager est le seul à déverrouiller la manivelle. Elle reste visible.
         if (crank != null)
         {
             if (next == ShopPhase.Crank) crank.ResetCrank(true);
@@ -178,7 +181,6 @@ public class LootManager : MonoBehaviour
         RefreshUI();
     }
 
-    // Buy et Reroll sont les deux seuls points d'achat.
     public void Buy()
     {
         if (CanPress(ShopPhase.Idle)) Purchase(false);
@@ -208,7 +210,6 @@ public class LootManager : MonoBehaviour
         GameObject prefab = PickBall(BallsFor(picked.RarityLevel));
         int price = drawPrice;
 
-        // Changed est synchrone. Un abonné ne doit pas pouvoir relancer un achat.
         purchasing = true;
         try
         {
@@ -235,7 +236,6 @@ public class LootManager : MonoBehaviour
                 return;
             }
 
-            // Reprendre à l'étape 4 sans rejouer les étapes 1 à 3.
             SamplePose(zoomStateName, 1f);
             SpawnBall();
             if (autoRevealOnReroll) BeginReveal();
@@ -244,7 +244,6 @@ public class LootManager : MonoBehaviour
         finally { purchasing = false; }
     }
 
-    // Étape 2. Le dernier tour (ou son double appui de remplacement) lance la chute.
     private void OnCrankCompleted()
     {
         if (crank != null && crank.IsComplete) BeginDrop();
@@ -269,13 +268,109 @@ public class LootManager : MonoBehaviour
 
     private void BeginReveal()
     {
-        // Si le prefab possède un Animator à la racine, son état par défaut ouvre la capsule.
-        if (ballAnimator != null)
+        Enter(ShopPhase.Revealing);
+        deadline = Time.unscaledTime + Mathf.Max(1f, animationTimeout);
+        if (spawnedBall == null || !spawnedBall.TryGetComponent(out ballAnimator) ||
+            ballAnimator.runtimeAnimatorController == null)
         {
-            ballAnimator.enabled = true;
-            if (ballAnimator.isActiveAndEnabled) ballAnimator.Update(0f);
+            SkipBrokenAnimation("Animator ou contrôleur absent sur la capsule.");
+            return;
         }
-        PlayStage(ShopPhase.Revealing, revealStateName);
+
+        if (useUnscaledAnimationTime) ballAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
+        ballAnimator.enabled = true;
+        if (!ballAnimator.isActiveAndEnabled || ballAnimator.layerCount == 0 || !HasRevealBool())
+        {
+            SkipBrokenAnimation("Vérifie la capsule et le bool StartAnimationReveal de son Animator.");
+            return;
+        }
+
+        ballAnimator.Update(0f);
+        closedStateHash = ballAnimator.GetCurrentAnimatorStateInfo(0).fullPathHash;
+        revealStateHash = 0;
+        ballAnimator.SetBool(StartAnimationReveal, true);
+
+        unscaledVfx = ballAnimator.updateMode == AnimatorUpdateMode.UnscaledTime;
+        lastVfxTime = VfxTime;
+        nextVfxIndex = 0;
+        UpdateRevealVfx();
+    }
+
+    private bool HasRevealBool()
+    {
+        for (int i = 0; i < ballAnimator.parameterCount; i++)
+        {
+            var parameter = ballAnimator.GetParameter(i);
+            if (parameter.nameHash == StartAnimationReveal)
+                return parameter.type == AnimatorControllerParameterType.Bool;
+        }
+        return false;
+    }
+
+    private void UpdateRevealVfx()
+    {
+        var timings = selectedSquishy != null ? selectedSquishy.VFXTiming : null;
+        if (timings == null || spawnedBall == null)
+        {
+            nextVfxIndex = -1;
+            return;
+        }
+
+        double now = VfxTime;
+        while (nextVfxIndex >= 0 && nextVfxIndex < timings.Count)
+        {
+            var entry = timings[nextVfxIndex];
+            if (entry == null || entry.VXFPrefab == null)
+            {
+                nextVfxIndex++;
+                continue;
+            }
+
+            float delay = entry.Timer;
+            if (!(delay > 0f) || float.IsInfinity(delay)) delay = 0f;
+            if (now < lastVfxTime + delay) return;
+            lastVfxTime += delay;
+            nextVfxIndex++;
+
+            Transform parent = squishyIcon.transform;
+            GameObject effect = Instantiate(entry.VXFPrefab, parent.position, Quaternion.identity, parent);
+            effect.transform.localPosition = Vector3.zero;
+            effect.SetActive(true);
+        }
+        nextVfxIndex = -1;
+    }
+
+    private void UpdateBallReveal(bool skip)
+    {
+        if (ballAnimator == null || !ballAnimator.isActiveAndEnabled ||
+            ballAnimator.runtimeAnimatorController == null)
+        {
+            SkipBrokenAnimation("Animator de la capsule indisponible.");
+            return;
+        }
+
+        AnimatorStateInfo state = ballAnimator.GetCurrentAnimatorStateInfo(0);
+        if (revealStateHash == 0 && state.fullPathHash != closedStateHash)
+            revealStateHash = state.fullPathHash;
+
+        if (skip)
+        {
+            int target = revealStateHash;
+            if (target == 0 && ballAnimator.IsInTransition(0))
+                target = ballAnimator.GetNextAnimatorStateInfo(0).fullPathHash;
+            if (target != 0)
+            {
+                ballAnimator.Play(target, 0, 1f);
+                ballAnimator.Update(0f);
+            }
+            FinishStage(true);
+            return;
+        }
+
+        if (revealStateHash != 0 && (state.fullPathHash != revealStateHash || state.normalizedTime >= 1f))
+            FinishStage(false);
+        else if (Time.unscaledTime >= deadline)
+            SkipBrokenAnimation("Vérifie la transition StartAnimationReveal et la durée du reveal de la capsule.");
     }
 
     public void Quit()
@@ -299,10 +394,10 @@ public class LootManager : MonoBehaviour
         if (HasState(idleStateName)) SamplePose(idleStateName, 0f);
     }
 
-    // Un seul endroit décide de la fin d'une animation. Aucun Animation Event requis.
     private void LateUpdate()
     {
         if (phaseFrame == Time.frameCount || purchasing) return;
+        if (nextVfxIndex >= 0) UpdateRevealVfx();
         bool rotating = Phase == ShopPhase.Crank;
         if (!rotating && Phase != ShopPhase.Inserting && Phase != ShopPhase.Dropping &&
             Phase != ShopPhase.Zooming && Phase != ShopPhase.Revealing) return;
@@ -320,7 +415,12 @@ public class LootManager : MonoBehaviour
             if (crank != null && crank.isActiveAndEnabled && crank.Interactable)
                 crank.SkipRotation();
             else
-                BeginDrop(); // Permet encore le double appui si la manivelle a disparu.
+                BeginDrop();
+            return;
+        }
+        if (Phase == ShopPhase.Revealing)
+        {
+            UpdateBallReveal(skip);
             return;
         }
         if (!AnimatorReady())
@@ -330,7 +430,6 @@ public class LootManager : MonoBehaviour
         }
         if (skip)
         {
-            // Le Zoom et la chute doivent rester dans leur pose finale au prochain clic.
             animator.Play(animationHash, animationLayer, 1f);
             animator.Update(0f);
             FinishStage(true);
@@ -338,12 +437,8 @@ public class LootManager : MonoBehaviour
         }
 
         AnimatorStateInfo state = animator.GetCurrentAnimatorStateInfo(animationLayer);
-        // Une transition de sortie ne doit jamais envoyer directement à l'écran du gain.
-        // On attend la fin du clip tant que l'état est actif, même pendant un fondu.
         bool leftState = state.fullPathHash != animationHash;
-        bool openingBall = Phase == ShopPhase.Revealing && ballAnimator != null &&
-            ballAnimator.isActiveAndEnabled && ballAnimator.GetCurrentAnimatorStateInfo(0).normalizedTime < 1f;
-        if ((leftState || state.normalizedTime >= 1f) && !openingBall)
+        if (leftState || state.normalizedTime >= 1f)
         {
             if (leftState)
                 Debug.LogWarning("LootManager : l'Animator a quitté le clip. Vérifie ses transitions de sortie.", this);
@@ -383,7 +478,6 @@ public class LootManager : MonoBehaviour
         switch (Phase)
         {
             case ShopPhase.Inserting:
-                // Ce compteur est strictement visuel. Le prix a déjà été débité en entier.
                 InsertedTokens = skipped ? activePrice : InsertedTokens + 1;
                 if (!skipped) InvokeSafely(onTokenInserted);
                 if (!isActiveAndEnabled || Phase != ShopPhase.Inserting) return;
@@ -413,7 +507,6 @@ public class LootManager : MonoBehaviour
 
     private void SkipBrokenAnimation(string reason)
     {
-        // Même en cas de problème après le paiement, on conserve le prochain contrôle.
         Debug.LogWarning("LootManager : " + reason + " Fin de l'animation en cours.", this);
         FinishStage(true);
     }
@@ -421,12 +514,10 @@ public class LootManager : MonoBehaviour
     private void PresentResult()
     {
         if (selectedSquishy == null) return;
-        ClearBall();
         InsertedTokens = activePrice;
         if (squishyIcon != null) squishyIcon.sprite = selectedSquishy.iconUnlocked;
         if (rarityPrefab != null && rarityContainer != null)
         {
-            // Réutilise les icônes de rareté, même après plusieurs Rerolls.
             int count = selectedSquishy.RarityLevel;
             while (rarityIcons.Count < count)
                 rarityIcons.Add(Instantiate(rarityPrefab, rarityContainer));
@@ -442,18 +533,12 @@ public class LootManager : MonoBehaviour
         if (chosenBall == null || ballContainer == null) return;
         spawnedBall = Instantiate(chosenBall, ballContainer, false);
         spawnedBall.transform.localPosition = Vector3.zero;
-        ballAnimator = spawnedBall.GetComponent<Animator>();
-        if (ballAnimator != null && ballAnimator.runtimeAnimatorController != null)
-        {
-            if (useUnscaledAnimationTime) ballAnimator.updateMode = AnimatorUpdateMode.UnscaledTime;
-            ballAnimator.enabled = false;
-        }
-        else ballAnimator = null;
         spawnedBall.SetActive(true);
     }
 
     private void ClearBall()
     {
+        nextVfxIndex = -1;
         if (spawnedBall != null)
         {
             spawnedBall.SetActive(false);
@@ -502,7 +587,7 @@ public class LootManager : MonoBehaviour
         if (!ValidateControls()) return false;
         if (!AnimatorReady()) return ShowError("Assigne un Animator actif, son contrôleur et le bon layer.");
         return CheckState(idleStateName) && CheckState(insertionStateName) && CheckState(dropStateName)
-            && CheckState(zoomStateName) && CheckState(revealStateName);
+            && CheckState(zoomStateName);
     }
 
     private bool CheckState(string stateName) =>
@@ -538,7 +623,6 @@ public class LootManager : MonoBehaviour
         return true;
     }
 
-    // Une entrée par SaveId. Les poids sont normalisés sur la liste de cette machine.
     private bool BuildPool(out double total)
     {
         candidates.Clear();
@@ -552,13 +636,22 @@ public class LootManager : MonoBehaviour
                 if (item == null || !(item.DropRate > 0f) || float.IsInfinity(item.DropRate) ||
                     string.IsNullOrWhiteSpace(item.SaveId) || !candidateIds.Add(item.SaveId)) continue;
 
-                // Contrôle toutes les raretés possibles AVANT de débiter, sans biaiser le tirage.
                 List<GameObject> balls = BallsFor(item.RarityLevel);
                 if (balls == null) return ShowError("La rareté doit être comprise entre 1 et 4.");
                 int bit = 1 << (item.RarityLevel - 1);
-                if ((checkedRarities & bit) == 0 && !balls.Exists(prefab => prefab != null))
-                    return ShowError("Il manque une capsule pour la rareté " + item.RarityLevel + ".");
-                checkedRarities |= bit;
+                if ((checkedRarities & bit) == 0)
+                {
+                    bool found = false;
+                    foreach (GameObject prefab in balls)
+                    {
+                        if (prefab == null) continue;
+                        if (!prefab.TryGetComponent<Animator>(out var controller) || controller.runtimeAnimatorController == null)
+                            return ShowError("Assigne un Animator et un contrôleur à la racine de " + prefab.name + ".");
+                        found = true;
+                    }
+                    if (!found) return ShowError("Il manque une capsule pour la rareté " + item.RarityLevel + ".");
+                    checkedRarities |= bit;
+                }
                 candidates.Add(item);
                 total += Mathf.Min(100f, item.DropRate);
             }

@@ -49,13 +49,21 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoftBodyEntity
   _radius: 0.2
+  staticFriction: 0.6
+  dynamicFriction: 0.45
+  rollingResistance: 0.02
   visualRenderer: {fileID: 0}
   visualFilter: {fileID: 0}
   enableDebug: 1
   debugOnContact: 0
   colliderGizmoColor: {r: 1, g: 0, b: 0, a: 1}
+  cageMode: 0
+  cageSource: {fileID: 2622553656665848328}
+  cageResolution: 4
+  cageMargin: 0.268
+  bakedCage: {fileID: 0}
   size: 1.2
-  subdivisions: 3
+  subdivisions: 4
   particleMass: 1
   initialVelocity: {x: 0, y: 0, z: 0}
   pinFirstPoint: 0
@@ -64,7 +72,7 @@ MonoBehaviour:
   damping: 0.5
   collideWithWorld: 1
   collideWithPassives: 1
-  collideWithActives: 1
+  collideWithActives: 0
   particleRadius: 0.025
   drawGizmos: 1
   pointGizmoRadius: 0.04
@@ -261,3 +269,9 @@ MonoBehaviour:
   recalculateTangents: 0
   boundVertexCount: 0
   outsideVertexCount: 0
+  maximumBarycentricDistance: 0
+--- !u!33 &2622553656665848328 stripped
+MeshFilter:
+  m_CorrespondingSourceObject: {fileID: -5754084199372789682, guid: ce25620374df9eb4d9844583f26c5c97, type: 3}
+  m_PrefabInstance: {fileID: 1459250185166803526}
+  m_PrefabAsset: {fileID: 0}

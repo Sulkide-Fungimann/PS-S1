@@ -4,12 +4,23 @@ using UnityEngine;
 [RequireComponent(typeof(MeshFilter), typeof(MeshRenderer))]
 public class SoftBodyEntity : AbstractEntity
 {
-    [Header("Cube initial")]
+    public enum CageMode { Adaptive, Cube }
 
+    [Header("Maillage physique")]
+    [SerializeField] private CageMode cageMode = CageMode.Adaptive;
+    [Tooltip("Vide = mesh du SoftBodySkin enfant. Sinon, MeshFilter enfant fermé servant de proxy.")]
+    [SerializeField] private MeshFilter cageSource;
+    [Tooltip("Cellules sur le plus grand axe. Commence à 4 sur mobile.")]
+    [SerializeField, Range(3, 10)] private int cageResolution = 4;
+    [Tooltip("Épaisseur ajoutée en fraction de cellule. Une marge élevée peut combler les creux.")]
+    [SerializeField, Range(0f, 0.35f)] private float cageMargin = 0.12f;
+    [SerializeField] private SoftBodyCageAsset bakedCage;
+    [Header("Ancien cube et secours")]
     [SerializeField, Min(0.05f)] private float size = 1f;
 
     [SerializeField, Range(1, 6)] private int subdivisions = 2;
 
+    [Header("Simulation")]
     [SerializeField, Min(0.001f)] private float particleMass = 1f;
     [SerializeField] private Vector3 initialVelocity = Vector3.zero;
 
@@ -34,17 +45,17 @@ public class SoftBodyEntity : AbstractEntity
     [SerializeField] private bool drawGizmos = true;
     [SerializeField, Min(0.001f)] private float pointGizmoRadius = 0.04f;
 
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
     [SerializeField] private float currentVolumeRatio = 1f;
-
-
     [SerializeField] private float minimumVolumeRatio = 1f;
+#endif
     [SerializeField] private int particleCount;
     [SerializeField] private int tetrahedronCount;
 
     private SoftBodyMeshData _data;
     private SoftBodyMeshData _previewData;
-    private float _previewSize;
-    private int _previewSubdivisions;
+    private Mesh _previewSource;
+    private Matrix4x4 _previewMatrix;
 
     private MeshFilter _meshFilter;
     private Mesh _mesh;
@@ -72,9 +83,16 @@ public class SoftBodyEntity : AbstractEntity
                 _positions[i] += offset;
                 _previousPositions[i] += offset;
             }
-            if (IsGrabbed) _grabTarget += offset;
+            for (int i = 0; i < _grips.Count; i++)
+            {
+                Grip g = _grips[i];
+                g.Requested += offset;
+                if (_lockGrabPointZ) g.Requested.z = _grabPointZ;
+                _grips[i] = g;
+            }
+            EnforceGrabPointZ();
             _boundsDirty = true;
-            _grabVisualDirty = true;
+            _visualDirty = true;
         }
     }
 
@@ -113,40 +131,55 @@ public class SoftBodyEntity : AbstractEntity
     private DistanceConstraint[] _distanceConstraints = new DistanceConstraint[0];
     private VolumeConstraint[] _volumeConstraints = new VolumeConstraint[0];
 
-    private int _grabbedParticle = -1;
-    private Vector3 _grabTarget;
-    private bool _grabVisualDirty;
-    public bool IsGrabbed => _grabbedParticle >= 0;
-    public bool IsInitialized => _initialized;
-
+    // Le numéro de contact reste dans le grabber. Ce jeton local empêche
+    // un ancien doigt de libérer une nouvelle prise après un ResetSimulation.
+    private struct Grip
+    {
+        public int Token;
+        public int Particle;
+        public Vector3 Requested;
+    }
+    private readonly System.Collections.Generic.List<Grip> _grips =
+        new System.Collections.Generic.List<Grip>(10);
+    private int[] _holdCounts = new int[0];
+    private bool[] _surface = new bool[0];
+    private int _nextToken;
+    private bool _visualDirty;
     private bool _lockGrabPointZ;
     private float _grabPointZ;
+    public int GrabCount => _grips.Count;
+    public bool IsGrabbed => GrabCount != 0;
+    public bool IsInitialized => _initialized;
     public bool IsGrabPointZLocked => IsGrabbed && _lockGrabPointZ;
-    public Vector3 GrabPosition => IsGrabbed ? _grabTarget : Position;
-    
+    public Vector3 GrabPosition => IsGrabbed ? _positions[_grips[0].Particle] : Position;
+    internal bool AcceptsGrabs => _initialized && isActiveAndEnabled && _physicsManager != null && !_physicsManager.IsPaused;
+
     public void SetGrabPointZ(float worldZ)
     {
-        if (_physicsManager != null && _physicsManager.IsPaused) return;
-        if (!IsGrabbed || float.IsNaN(worldZ) || float.IsInfinity(worldZ)) return;
+        if (!AcceptsGrabs || !IsGrabbed || float.IsNaN(worldZ) || float.IsInfinity(worldZ)) return;
         _grabPointZ = worldZ;
         _lockGrabPointZ = true;
-        SetGrabTarget(_grabTarget);
+        for (int i = 0; i < _grips.Count; i++)
+            MoveGrip(_grips[i].Token, _grips[i].Requested);
     }
 
     private void EnforceGrabPointZ()
     {
         if (!IsGrabPointZLocked) return;
-        _grabTarget.z = _grabPointZ;
-        _positions[_grabbedParticle].z = _grabPointZ;
-        _velocities[_grabbedParticle].z = 0f;
-        _boundsDirty = true;
-        _grabVisualDirty = true;
+        for (int i = 0; i < _grips.Count; i++)
+        {
+            int p = _grips[i].Particle;
+            _positions[p].z = _grabPointZ;
+            _velocities[p].z = 0f;
+        }
     }
 
     private SoftBodySkin _skin;
     private bool _cageHiddenBySkin;
     private bool _cageRendererWasEnabled;
+    private MeshRenderer _cageRenderer;
 
+    [System.Serializable]
     internal struct SkinBinding
     {
         public int A, B, C, D;
@@ -157,7 +190,8 @@ public class SoftBodyEntity : AbstractEntity
     {
         base.Awake();
         _meshFilter = GetComponent<MeshFilter>();
-        if (_meshFilter == null || GetComponent<MeshRenderer>() == null)
+        _cageRenderer = GetComponent<MeshRenderer>();
+        if (_meshFilter == null || _cageRenderer == null)
         {
             Debug.LogError(name + " : ajoute MeshFilter et MeshRenderer au GameObject du soft body", this);
             enabled = false;
@@ -192,7 +226,7 @@ public class SoftBodyEntity : AbstractEntity
         EndGrab(Vector3.zero, true);
         if (_physicsManager != null) _physicsManager.Unregister(this);
     }
-    
+
     [ContextMenu("Reset simulation")]
     public void ResetSimulation()
     {
@@ -200,13 +234,17 @@ public class SoftBodyEntity : AbstractEntity
         EndGrab(Vector3.zero, true);
         if (_skin != null) _skin.ClearBinding();
         _initialized = false;
-        _data = SoftBodyMeshData.CreateCube(size, subdivisions);
+        Mesh source = FindSource(FindSkin(), out Matrix4x4 matrix);
+        _data = CreateCage(source, matrix, true);
         particleCount = _data.Positions.Length;
         tetrahedronCount = _data.Tetrahedra.Length / 4;
         _positions = new Vector3[particleCount];
         _previousPositions = new Vector3[particleCount];
         _velocities = new Vector3[particleCount];
         _inverseMasses = new float[particleCount];
+        _holdCounts = new int[particleCount];
+        _surface = new bool[particleCount];
+        foreach (int id in _data.SurfaceTriangles) _surface[id] = true;
         _meshVertices = new Vector3[particleCount];
         _distanceConstraints = new DistanceConstraint[_data.Edges.Length / 2];
         _volumeConstraints = new VolumeConstraint[tetrahedronCount];
@@ -229,9 +267,9 @@ public class SoftBodyEntity : AbstractEntity
             int c = _data.Tetrahedra[offset + 2], d = _data.Tetrahedra[offset + 3];
             float restVolume = VolumeConstraint.GetSignedVolume(
                 _positions[a], _positions[b], _positions[c], _positions[d]);
-            if (Mathf.Abs(restVolume) <= 0.0000000001f)
+            if (float.IsNaN(restVolume) || float.IsInfinity(restVolume) || Mathf.Abs(restVolume) <= 1e-10f)
             {
-                Debug.LogError(name + " :cellule trop petite.", this);
+                Debug.LogError(name + " — Cellule trop petite. Vérifie l’échelle 3D ou diminue Cage Resolution.", this);
                 enabled = false;
                 return;
             }
@@ -261,31 +299,31 @@ public class SoftBodyEntity : AbstractEntity
         _initialized = true;
         _boundsDirty = true;
         if (_skin != null && _skin.isActiveAndEnabled) _skin.Rebind();
-        UpdateVisual();
+        RefreshMeshes();
     }
 
     private void RefreshInverseMasses()
     {
         float inverseMass = 1f / Mathf.Max(0.001f, particleMass);
         for (int i = 0; i < _inverseMasses.Length; i++)
-            _inverseMasses[i] = (i == 0 && pinFirstPoint) || i == _grabbedParticle ? 0f : inverseMass;
+            _inverseMasses[i] = (i == 0 && pinFirstPoint) || _holdCounts[i] != 0 ? 0f : inverseMass;
     }
 
     internal void BeginSubstep(float dt, Vector3 gravity)
     {
         _boundsDirty = true;
-        if (pinFirstPoint && _grabbedParticle == 0) EndGrab(Vector3.zero, true);
+        if (pinFirstPoint && _holdCounts[0] != 0)
+            for (int i = _grips.Count - 1; i >= 0; i--)
+                if (_grips[i].Particle == 0) EndGrip(_grips[i].Token, Vector3.zero, true);
         RefreshInverseMasses();
         if (pinFirstPoint)
         {
             _positions[0] = transform.TransformPoint(_pinLocalPosition);
             _velocities[0] = Vector3.zero;
         }
-        if (IsGrabbed)
-        {
-            _positions[_grabbedParticle] = _grabTarget;
-            _velocities[_grabbedParticle] = Vector3.zero;
-        }
+        // Les prises sont cinématiques. Leur masse inverse reste nulle
+        // jusqu'au relâchement du dernier doigt attaché à cette particule.
+        EnforceGrabPointZ();
 
         for (int i = 0; i < _distanceConstraints.Length; i++)
         {
@@ -323,11 +361,10 @@ public class SoftBodyEntity : AbstractEntity
         float radius = Mathf.Max(0.001f, particleRadius);
         for (int i = 0; i < _positions.Length; i++)
         {
-            if (_inverseMasses[i] == 0f && i != _grabbedParticle) continue;
+            if (pinFirstPoint && i == 0) continue;
             _positions[i] = _physicsManager.ResolveSoftBodyMotion(
                 this, _previousPositions[i], _positions[i], _velocities[i], radius,
                 collideWithWorld, collideWithPassives, true);
-            if (i == _grabbedParticle) _grabTarget = _positions[i];
         }
 
         EnforceGrabPointZ();
@@ -352,7 +389,7 @@ public class SoftBodyEntity : AbstractEntity
             }
             _velocities[i] = (_positions[i] - _previousPositions[i]) / dt;
             if (collideWithPassives) _physicsManager.ClipSoftBodyPassiveVelocity(this, _positions[i], ref _velocities[i], radius, true);
-            if (collideWithWorld) _physicsManager.ClipSoftBodyVelocity(_positions[i], ref _velocities[i], radius); 
+            if (collideWithWorld) _physicsManager.ClipSoftBodyVelocity(_positions[i], ref _velocities[i], radius);
             _velocities[i] *= dampingFactor;
         }
     }
@@ -364,8 +401,8 @@ public class SoftBodyEntity : AbstractEntity
         public Vector3 Point, Normal;
         public float Penetration;
     }
-    
-    
+
+
     internal bool TryGetSphereContact(Vector3 center, float radius, out SurfaceContact contact)
     {
         contact = default;
@@ -424,7 +461,7 @@ public class SoftBodyEntity : AbstractEntity
         return false;
     }
 
-    private static Vector3 ClosestTrianglePoint(Vector3 p, Vector3 a, Vector3 b, Vector3 c,
+    internal static Vector3 ClosestTrianglePoint(Vector3 p, Vector3 a, Vector3 b, Vector3 c,
         out Vector3 weights)
     {
         Vector3 ab = b - a, ac = c - a;
@@ -523,7 +560,7 @@ public class SoftBodyEntity : AbstractEntity
             speedSquared = Mathf.Max(speedSquared, _velocities[i].sqrMagnitude);
         return Mathf.Sqrt(speedSquared);
     }
-    
+
     internal bool OverlapsDetection(DetectionGeometry.Shape zone)
     {
         if (!_initialized || _data == null || _positions.Length == 0) return false;
@@ -537,14 +574,17 @@ public class SoftBodyEntity : AbstractEntity
         return false;
     }
 
-    internal void UpdateVisual()
+    // PhysicsManager appelle cette méthode après chaque pas fixe.
+    // On regroupe tous les pas et tous les doigts en un seul envoi par image.
+    internal void UpdateVisual() => _visualDirty = true;
+
+    private void RefreshMeshes()
     {
         if (!_initialized || _mesh == null) return;
-        for (int i = 0; i < _meshVertices.Length; i++) _meshVertices[i] = transform.InverseTransformPoint(_positions[i]);
-        
-        _mesh.vertices = _meshVertices;
-        _mesh.RecalculateNormals();
-        _mesh.RecalculateBounds();
+        bool hidden = _cageHiddenBySkin;
+        RefreshSkinVisibility();
+        if (!_cageHiddenBySkin && !hidden) UploadCageMesh();
+#if UNITY_EDITOR || DEVELOPMENT_BUILD
         float totalRestVolume = 0f;
         float totalOrientedVolume = 0f;
         minimumVolumeRatio = float.PositiveInfinity;
@@ -558,124 +598,173 @@ public class SoftBodyEntity : AbstractEntity
             totalOrientedVolume += volume * Mathf.Sign(rest);
         }
         currentVolumeRatio = totalRestVolume > 0f ? totalOrientedVolume / totalRestVolume : 0f;
-        _grabVisualDirty = false;
+#endif
+        _visualDirty = false;
         if (_skin != null && _skin.IsBound && _skin.isActiveAndEnabled)
         {
             _skin.UpdateVisual();
-            RefreshSkinVisibility();
         }
+    }
+
+    private void UploadCageMesh()
+    {
+        if (!_initialized || _mesh == null) return;
+        Matrix4x4 worldToBody = transform.worldToLocalMatrix;
+        for (int i = 0; i < _meshVertices.Length; i++)
+            _meshVertices[i] = worldToBody.MultiplyPoint3x4(_positions[i]);
+        _mesh.vertices = _meshVertices;
+        _mesh.RecalculateNormals();
+        _mesh.RecalculateBounds();
     }
 
     private void LateUpdate()
     {
-        if (_grabVisualDirty) UpdateVisual();
+        if (_visualDirty) RefreshMeshes();
     }
 
+    // Les appels sans jeton restent disponibles pour les scripts à une seule prise.
     public bool TryBeginGrab(int particleIndex, out Vector3 pointPosition)
     {
         pointPosition = Vector3.zero;
-        if (!_initialized || !isActiveAndEnabled || _physicsManager == null || IsGrabbed || particleIndex < 0 || particleIndex >= _positions.Length || (particleIndex == 0 && pinFirstPoint)) return false;
-        if (_physicsManager.IsPaused) return false;
-
-        _grabbedParticle = particleIndex;
-        _lockGrabPointZ = false;
-        _grabTarget = _positions[particleIndex];
-        pointPosition = _grabTarget;
-        _velocities[particleIndex] = Vector3.zero;
-        RefreshInverseMasses();
-        return true;
+        return !IsGrabbed && BeginGrip(particleIndex, out _, out pointPosition);
     }
 
-    public Vector3 SetGrabTarget(Vector3 target)
-    {
-        if (!IsGrabbed) return target;
-        if (_physicsManager != null && _physicsManager.IsPaused) return _grabTarget;
-        if (_lockGrabPointZ) target.z = _grabPointZ;
-        if (_physicsManager != null)
-        {
-            if (collideWithPassives) _physicsManager.RefreshSoftBodyPassiveColliders();
-            target = _physicsManager.ResolveSoftBodyMotion(this, _positions[_grabbedParticle], target, target - _positions[_grabbedParticle], ParticleRadius, collideWithWorld, collideWithPassives);
-        }
-        
-        if (_lockGrabPointZ) target.z = _grabPointZ;
-        _grabTarget = target;
-        _positions[_grabbedParticle] = target;
-        _boundsDirty = true;
-        _grabVisualDirty = true;
-        return target;
-    }
+    public Vector3 SetGrabTarget(Vector3 target) =>
+        IsGrabbed ? MoveGrip(_grips[0].Token, target) : target;
 
     public void EndGrab(Vector3 releaseVelocity, bool canceled = false)
     {
-        if (!IsGrabbed) return;
-        int index = _grabbedParticle;
-        if (_lockGrabPointZ) releaseVelocity.z = 0f;
-        _lockGrabPointZ = false;
-        _grabbedParticle = -1;
-        RefreshInverseMasses();
-
-        if (_physicsManager != null && _physicsManager.IsPaused) return;
-        _velocities[index] = canceled || _inverseMasses[index] == 0f ? Vector3.zero : releaseVelocity;
-        if (_physicsManager != null)
-        {
-            float radius = Mathf.Max(0.001f, particleRadius);
-            if (collideWithPassives)
-            {
-                _physicsManager.RefreshSoftBodyPassiveColliders();
-                _physicsManager.ClipSoftBodyPassiveVelocity(this, _positions[index], ref _velocities[index], radius);
-            }
-            if (collideWithWorld) _physicsManager.ClipSoftBodyVelocity(_positions[index], ref _velocities[index], radius);
-        }
-        _grabVisualDirty = true;
+        while (IsGrabbed) EndGrip(_grips[_grips.Count - 1].Token, releaseVelocity, canceled);
     }
 
-    public bool TryRaycast(Ray ray, out float hitDistance, out Vector3 hitPoint, out int particleIndex, bool includeGrabbed = false)
+    private int FindGrip(int token)
+    {
+        for (int i = 0; i < _grips.Count; i++)
+            if (_grips[i].Token == token) return i;
+        return -1;
+    }
+
+    internal bool HasGrip(int token) => FindGrip(token) >= 0;
+
+    internal Vector3 GripPosition(int token)
+    {
+        int i = FindGrip(token);
+        return i >= 0 ? _positions[_grips[i].Particle] : Position;
+    }
+
+    internal bool BeginGrip(int p, out int token, out Vector3 point)
+    {
+        point = Vector3.zero;
+        token = 0;
+        if (!AcceptsGrabs || (uint)p >= (uint)_positions.Length || (pinFirstPoint && p == 0)) return false;
+        token = ++_nextToken;
+        point = _positions[p];
+        _grips.Add(new Grip { Token = token, Particle = p, Requested = point });
+        _holdCounts[p]++;
+        _inverseMasses[p] = 0f;
+        _velocities[p] = Vector3.zero;
+        if (IsGrabPointZLocked) point = MoveGrip(token, point);
+        return true;
+    }
+
+    internal Vector3 MoveGrip(int token, Vector3 target)
+    {
+        int i = FindGrip(token);
+        if (i < 0) return target;
+        Grip grip = _grips[i];
+        int p = grip.Particle;
+        Vector3 from = _positions[p];
+        if (!AcceptsGrabs) return from;
+        if (_lockGrabPointZ) target.z = _grabPointZ;
+        grip.Requested = target;
+        _grips[i] = grip;
+
+        // Sur une cage très grossière, deux doigts peuvent finir sur le
+        // dernier point disponible. Leur moyenne évite un conflit entre cibles.
+        if (_holdCounts[p] > 1)
+        {
+            target = Vector3.zero;
+            for (int j = 0; j < _grips.Count; j++)
+                if (_grips[j].Particle == p) target += _grips[j].Requested;
+            target /= _holdCounts[p];
+        }
+
+        if ((target - from).sqrMagnitude <= 1e-16f) return from;
+        if (collideWithPassives) _physicsManager.RefreshSoftBodyPassiveColliders();
+        target = _physicsManager.ResolveSoftBodyMotion(this, from, target, target - from,
+            ParticleRadius, collideWithWorld, collideWithPassives);
+        if (_lockGrabPointZ) target.z = _grabPointZ;
+        _positions[p] = target;
+        _boundsDirty = true;
+        _visualDirty = true;
+        return target;
+    }
+
+    internal void EndGrip(int token, Vector3 velocity, bool canceled)
+    {
+        int i = FindGrip(token);
+        if (i < 0) return;
+        int p = _grips[i].Particle;
+        bool locked = _lockGrabPointZ;
+        if (locked) velocity.z = 0f;
+        _grips.RemoveAt(i);
+        if (!IsGrabbed) _lockGrabPointZ = false;
+        if (--_holdCounts[p] > 0) return;
+
+        _inverseMasses[p] = (pinFirstPoint && p == 0) ? 0f : 1f / Mathf.Max(0.001f, particleMass);
+        _velocities[p] = Vector3.zero;
+        if (canceled || !AcceptsGrabs || _inverseMasses[p] == 0f) return;
+        _velocities[p] = velocity;
+        if (collideWithPassives)
+        {
+            _physicsManager.RefreshSoftBodyPassiveColliders();
+            _physicsManager.ClipSoftBodyPassiveVelocity(this, _positions[p], ref _velocities[p], ParticleRadius);
+        }
+        if (collideWithWorld) _physicsManager.ClipSoftBodyVelocity(_positions[p], ref _velocities[p], ParticleRadius);
+        if (locked) _velocities[p].z = 0f;
+    }
+
+    public bool TryRaycast(Ray ray, out float hitDistance, out Vector3 hitPoint,
+        out int particleIndex, bool includeGrabbed = false)
     {
         hitDistance = float.PositiveInfinity;
         hitPoint = Vector3.zero;
         particleIndex = -1;
-        if (!_initialized || !isActiveAndEnabled || (IsGrabbed && !includeGrabbed)) return false;
+        if (!_initialized || !isActiveAndEnabled) return false;
 
         if (_skin != null && _skin.IsBound && _skin.isActiveAndEnabled)
         {
             if (!_skin.TryRaycast(ray, out hitDistance, out hitPoint)) return false;
-            float closest = float.PositiveInfinity;
-            for (int i = 0; i < _positions.Length; i++)
-            {
-                if (i == 0 && pinFirstPoint) continue;
-                float squared = (_positions[i] - hitPoint).sqrMagnitude;
-                if (squared >= closest) continue;
-                closest = squared;
-                particleIndex = i;
-            }
-            return particleIndex >= 0;
         }
-
-        Vector3 direction = ray.direction.normalized;
-        for (int i = 0; i < _data.SurfaceTriangles.Length; i += 3)
+        else
         {
-            int first = _data.SurfaceTriangles[i];
-            int second = _data.SurfaceTriangles[i + 1];
-            int third = _data.SurfaceTriangles[i + 2];
-            if (!RayTriangle(ray.origin, direction, _positions[first], _positions[second], _positions[third], out float distance) || distance >= hitDistance) continue;
-
-            Vector3 point = ray.origin + direction * distance;
-            int selected = -1;
-            float closestSquared = float.PositiveInfinity;
-            for (int corner = 0; corner < 3; corner++)
+            if (!SimulationBounds.IntersectRay(ray)) return false;
+            Vector3 direction = ray.direction.normalized;
+            int[] s = _data.SurfaceTriangles;
+            for (int i = 0; i < s.Length; i += 3)
             {
-                int index = _data.SurfaceTriangles[i + corner];
-                if (index == 0 && pinFirstPoint) continue;
-                float squared = (_positions[index] - point).sqrMagnitude;
-                if (squared >= closestSquared) continue;
-                closestSquared = squared;
-                selected = index;
+                if (RayTriangle(ray.origin, direction, _positions[s[i]], _positions[s[i+1]],
+                    _positions[s[i+2]], out float d) && d < hitDistance) hitDistance = d;
             }
-            if (selected < 0) continue;
-            hitDistance = distance;
-            hitPoint = point;
-            particleIndex = selected;
+            if (float.IsPositiveInfinity(hitDistance)) return false;
+            hitPoint = ray.origin + direction * hitDistance;
         }
+
+        // Les tests UI peuvent inclure les particules occupées. Pour le jeu,
+        // prendre d'abord un sommet de surface libre, sans voler le premier.
+        int occupied = -1;
+        float best = float.PositiveInfinity, shared = float.PositiveInfinity;
+        for (int i = 0; i < _positions.Length; i++)
+        {
+            if (!_surface[i] || (pinFirstPoint && i == 0)) continue;
+            float sq = (_positions[i] - hitPoint).sqrMagnitude;
+            if (!includeGrabbed && _holdCounts[i] != 0)
+            {
+                if (sq < shared) { shared = sq; occupied = i; }
+            }
+            else if (sq < best) { best = sq; particleIndex = i; }
+        }
+        if (particleIndex < 0) particleIndex = occupied;
         return particleIndex >= 0;
     }
 
@@ -715,7 +804,8 @@ public class SoftBodyEntity : AbstractEntity
 
     internal void RefreshSkinVisibility()
     {
-        MeshRenderer renderer = GetComponent<MeshRenderer>();
+        MeshRenderer renderer = _cageRenderer;
+        if (renderer == null) return;
         bool hide = _skin != null && _skin.IsBound && _skin.isActiveAndEnabled && _skin.HideSimulationMesh;
         if (hide && !_cageHiddenBySkin)
         {
@@ -725,37 +815,177 @@ public class SoftBodyEntity : AbstractEntity
         }
         else if (!hide && _cageHiddenBySkin)
         {
+            UploadCageMesh();
             renderer.enabled = _cageRendererWasEnabled;
             _cageHiddenBySkin = false;
         }
     }
 
-    internal bool TryCreateSkinBinding(Vector3 restLocalPoint, out SkinBinding binding)
+    // Le Transform du parent peut être déplacé ou tourné après le précalcul.
+    // Les matrices locales évitent les erreurs d'arrondi loin de l'origine.
+    internal Matrix4x4 ToBody(Transform child)
     {
-        binding = default;
-        if (!_initialized) return false;
-        for (int offset = 0; offset < _data.Tetrahedra.Length; offset += 4)
+        Matrix4x4 result = Matrix4x4.identity;
+        for (var t = child; t != null && t != transform; t = t.parent)
+            result = Matrix4x4.TRS(t.localPosition, t.localRotation, t.localScale) * result;
+        return result;
+    }
+
+    private SoftBodySkin FindSkin()
+    {
+        if (_skin != null) return _skin;
+        // Awake du parent peut précéder OnEnable de l'enfant.
+        SoftBodySkin child = GetComponentInChildren<SoftBodySkin>(true);
+        return child != null && child.transform != transform &&
+               child.GetComponentInParent<SoftBodyEntity>(true) == this ? child : null;
+    }
+
+    private Mesh FindSource(SoftBodySkin skin, out Matrix4x4 matrix)
+    {
+        matrix = Matrix4x4.identity;
+        if (cageSource != null)
         {
-            int a = _data.Tetrahedra[offset], b = _data.Tetrahedra[offset + 1];
-            int c = _data.Tetrahedra[offset + 2], d = _data.Tetrahedra[offset + 3];
-            Vector3 first = _data.Positions[a];
-            Vector3 e1 = _data.Positions[b] - first;
-            Vector3 e2 = _data.Positions[c] - first;
-            Vector3 e3 = _data.Positions[d] - first;
-            Vector3 relative = restLocalPoint - first;
-            float determinant = Vector3.Dot(e1, Vector3.Cross(e2, e3));
-            if (Mathf.Abs(determinant) <= 0.000000000001f) continue;
-            float w1 = Vector3.Dot(relative, Vector3.Cross(e2, e3)) / determinant;
-            float w2 = Vector3.Dot(e1, Vector3.Cross(relative, e3)) / determinant;
-            float w3 = Vector3.Dot(e1, Vector3.Cross(e2, relative)) / determinant;
-            float w0 = 1f - w1 - w2 - w3;
-            const float tolerance = 0.0001f;
-            if (w0 < -tolerance || w1 < -tolerance || w2 < -tolerance || w3 < -tolerance) continue;
-            binding = new SkinBinding { A = a, B = b, C = c, D = d,
-                Weights = new Vector4(w0, w1, w2, w3) };
+            if (cageSource.transform == transform || !cageSource.transform.IsChildOf(transform)) return null;
+            matrix = ToBody(cageSource.transform);
+            if (skin == null || skin.transform != cageSource.transform) return cageSource.sharedMesh;
+        }
+        if (skin == null) return null;
+        matrix = ToBody(skin.transform);
+        return skin.RestMesh;
+    }
+
+    private bool BuildAdaptive(Mesh source, Matrix4x4 matrix, bool useBake,
+        out SoftBodyMeshData shape, out string message)
+    {
+        shape = null;
+        message = null;
+        if (source == null || !source.isReadable)
+        {
+            message = "Il faut un MeshFilter enfant lisible. Active Read/Write Enabled sur le modèle.";
+            return false;
+        }
+        for (int i = 0; i < source.subMeshCount; i++)
+            if (source.GetTopology(i) != MeshTopology.Triangles)
+            {
+                message = "Tous les sous-maillages de la source doivent être triangulés.";
+                return false;
+            }
+
+        Vector3[] p = source.vertices;
+        int[] tris = source.triangles;
+        if (useBake && bakedCage != null &&
+            bakedCage.Matches(source, matrix, cageResolution, cageMargin, p, tris))
+        {
+            shape = bakedCage.Data;
             return true;
         }
-        return false;
+        // Mesh.vertices renvoie une copie. Le mesh importé reste intact.
+        for (int i = 0; i < p.Length; i++) p[i] = matrix.MultiplyPoint3x4(p[i]);
+        return SoftBodyMesher.TryBuild(p, tris, cageResolution, cageMargin, out shape, out message);
+    }
+
+    private SoftBodyMeshData CreateCage(Mesh source, Matrix4x4 matrix, bool diagnostics)
+    {
+        if (cageMode == CageMode.Cube || (source == null && cageSource == null && FindSkin() == null))
+            return SoftBodyMeshData.CreateCube(size, subdivisions);
+        if (BuildAdaptive(source, matrix, true, out SoftBodyMeshData shape, out string note))
+        {
+            if (diagnostics && note != null) Debug.LogWarning(name + " — " + note, this);
+            if (diagnostics && bakedCage != null && shape != bakedCage.Data)
+                Debug.LogWarning(name + " — Précalcul périmé, cage régénérée. Relance le précalcul sur le prefab.", this);
+            return shape;
+        }
+        if (diagnostics)
+            Debug.LogWarning(name + " — " + note + " Retour à la cage de secours.", this);
+
+        // Garde aussi une peau décentrée dans les limites du volume de secours.
+        if (source == null || !source.isReadable || source.vertexCount == 0)
+            return SoftBodyMeshData.CreateCube(size, subdivisions);
+        Vector3[] v = source.vertices;
+        Vector3 lo = matrix.MultiplyPoint3x4(v[0]), hi = lo;
+        for (int i = 1; i < v.Length; i++)
+        {
+            Vector3 p = matrix.MultiplyPoint3x4(v[i]);
+            lo = Vector3.Min(lo, p);
+            hi = Vector3.Max(hi, p);
+        }
+        Vector3 span = Vector3.Max(hi - lo, Vector3.one * 0.05f);
+        if (float.IsNaN(span.sqrMagnitude) || float.IsInfinity(span.sqrMagnitude))
+            return SoftBodyMeshData.CreateCube(size, subdivisions);
+        var box = SoftBodyMeshData.CreateCube(1f, subdivisions);
+        for (int i = 0; i < box.Positions.Length; i++)
+            box.Positions[i] = (lo + hi) * 0.5f + Vector3.Scale(box.Positions[i], span);
+        return box;
+    }
+
+    internal bool BindSkin(Mesh mesh, Matrix4x4 matrix, Vector3[] vertices, out SkinBinding[] bindings,
+        out int outside, out float worst)
+    {
+        if (bakedCage != null && _data == bakedCage.Data)
+        {
+            if (bakedCage.TryGetBindings(mesh, matrix, vertices, out bindings, out outside, out worst)) return true;
+            Debug.LogWarning(name + " — Peau modifiée, poids recalculés. Relance le précalcul sur le prefab.", this);
+        }
+        return SoftBodyCageAsset.BuildBindings(_data, matrix, vertices, out bindings, out outside, out worst);
+    }
+
+#if UNITY_EDITOR
+    [ContextMenu("Précalculer la cage")]
+    public void BakeCage()
+    {
+        if (Application.isPlaying || cageMode != CageMode.Adaptive)
+        {
+            Debug.LogWarning("Choisis Adaptive et quitte le mode Play avant le précalcul.", this);
+            return;
+        }
+        SoftBodySkin visual = FindSkin();
+        Mesh source = FindSource(visual, out Matrix4x4 matrix);
+        if (!BuildAdaptive(source, matrix, false, out var shape, out string note))
+        {
+            Debug.LogError(name + " — " + note, this);
+            return;
+        }
+        if (note != null) Debug.LogWarning(name + " — " + note, this);
+        string path = UnityEditor.EditorUtility.SaveFilePanelInProject("Enregistrer la cage",
+            name + "_Cage", "asset", "Choisis le dossier de ton Squishy.");
+        if (string.IsNullOrEmpty(path)) return;
+        var asset = ScriptableObject.CreateInstance<SoftBodyCageAsset>();
+        if (!asset.Store(shape, source, matrix, cageResolution, cageMargin,
+            visual != null ? visual.RestMesh : null, visual != null ? ToBody(visual.transform) : Matrix4x4.identity))
+        {
+            DestroyImmediate(asset);
+            Debug.LogError("Précalcul impossible. Vérifie le Read/Write de la peau.", this);
+            return;
+        }
+        // Une autre instance peut continuer d'utiliser l'ancien fichier.
+        path = UnityEditor.AssetDatabase.GenerateUniqueAssetPath(path);
+        UnityEditor.AssetDatabase.CreateAsset(asset, path);
+        UnityEditor.Undo.RecordObject(this, "Précalculer la cage");
+        bakedCage = asset;
+        _previewData = null;
+        particleCount = shape.Positions.Length;
+        tetrahedronCount = shape.Tetrahedra.Length / 4;
+        UnityEditor.EditorUtility.SetDirty(this);
+        if (UnityEditor.PrefabUtility.IsPartOfPrefabInstance(this))
+            UnityEditor.PrefabUtility.RecordPrefabInstancePropertyModifications(this);
+        UnityEditor.AssetDatabase.SaveAssets();
+        Debug.Log($"{name} — {particleCount} particules, {tetrahedronCount} tétraèdres. Cage enregistrée dans {path}", this);
+    }
+
+    private void OnValidate() { _previewData = null; }
+#endif
+
+    private SoftBodyMeshData GetPreview()
+    {
+        var mesh = FindSource(FindSkin(), out Matrix4x4 matrix);
+        if (_previewData == null || mesh != _previewSource ||
+            !SoftBodyCageAsset.SameMatrix(matrix, _previewMatrix))
+        {
+            _previewData = CreateCage(mesh, matrix, false);
+            _previewSource = mesh;
+            _previewMatrix = matrix;
+        }
+        return _previewData;
     }
 
     internal Vector3 EvaluateSkinBinding(SkinBinding binding)
@@ -769,24 +999,14 @@ public class SoftBodyEntity : AbstractEntity
         if (!DebugEnabled || !drawGizmos) return;
         SoftBodyMeshData data;
         bool simulated = Application.isPlaying && _initialized;
-        if (simulated) data = _data;
-        else
-        {
-            if (_previewData == null || !Mathf.Approximately(_previewSize, size) || _previewSubdivisions != subdivisions)
-            {
-                _previewData = SoftBodyMeshData.CreateCube(size, subdivisions);
-                _previewSize = size;
-                _previewSubdivisions = subdivisions;
-            }
-            data = _previewData;
-        }
+        data = simulated ? _data : GetPreview();
         Vector3 Point(int index) => simulated ? _positions[index] : transform.TransformPoint(data.Positions[index]);
         Color previousColor = Gizmos.color;
         Gizmos.color = Color.white;
         for (int i = 0; i < data.Edges.Length; i += 2) Gizmos.DrawLine(Point(data.Edges[i]), Point(data.Edges[i + 1]));
         for (int i = 0; i < data.Positions.Length; i++)
         {
-            Gizmos.color = i == _grabbedParticle ? Color.magenta : i == 0 && pinFirstPoint ? Color.yellow : Color.cyan;
+            Gizmos.color = simulated && _holdCounts[i] > 0 ? Color.magenta : i == 0 && pinFirstPoint ? Color.yellow : Color.cyan;
             Gizmos.DrawSphere(Point(i), Mathf.Max(0.001f, pointGizmoRadius));
         }
         Gizmos.color = previousColor;

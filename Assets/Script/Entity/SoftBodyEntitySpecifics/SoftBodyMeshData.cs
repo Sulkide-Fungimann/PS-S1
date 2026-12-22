@@ -1,12 +1,13 @@
 using System.Collections.Generic;
 using UnityEngine;
 
+[System.Serializable]
 public sealed class SoftBodyMeshData
 {
-    public Vector3[] Positions { get; }
-    public int[] Tetrahedra { get; }     
-    public int[] Edges { get; }       
-    public int[] SurfaceTriangles { get; } 
+    [field: SerializeField] public Vector3[] Positions { get; private set; }
+    [field: SerializeField] public int[] Tetrahedra { get; private set; }
+    [field: SerializeField] public int[] Edges { get; private set; }
+    [field: SerializeField] public int[] SurfaceTriangles { get; private set; }
 
     private SoftBodyMeshData(Vector3[] positions, int[] tetrahedra,
         int[] edges, int[] surfaceTriangles)
@@ -63,6 +64,12 @@ public sealed class SoftBodyMeshData
             AddTet(a, f, b, h);
         }
 
+        return FromTetrahedra(points, tetrahedra);
+    }
+
+    // Les deux générateurs partagent la même topologie avec le solveur XPBD.
+    internal static SoftBodyMeshData FromTetrahedra(Vector3[] points, List<int> tetrahedra)
+    {
         var edges = new List<int>();
         var knownEdges = new HashSet<(int, int)>();
         var faces = new List<(int a, int b, int c)>();
@@ -83,7 +90,7 @@ public sealed class SoftBodyMeshData
             else
             {
                 faceCounts.Add(key, 1);
-                faces.Add((a, b, c)); 
+                faces.Add((a, b, c));
             }
         }
 
@@ -109,7 +116,7 @@ public sealed class SoftBodyMeshData
         return new SoftBodyMeshData(points, tetrahedra.ToArray(), edges.ToArray(), surface.ToArray());
     }
 
-    private static (int, int, int) FaceKey(int a, int b, int c)
+    internal static (int, int, int) FaceKey(int a, int b, int c)
     {
         int minimum = Mathf.Min(a, Mathf.Min(b, c));
         int maximum = Mathf.Max(a, Mathf.Max(b, c));

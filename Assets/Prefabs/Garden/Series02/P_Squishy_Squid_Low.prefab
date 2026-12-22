@@ -49,11 +49,19 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SoftBodyEntity
   _radius: 0.2
+  staticFriction: 0.6
+  dynamicFriction: 0.45
+  rollingResistance: 0.02
   visualRenderer: {fileID: 0}
   visualFilter: {fileID: 0}
   enableDebug: 1
   debugOnContact: 0
   colliderGizmoColor: {r: 1, g: 0, b: 0, a: 1}
+  cageMode: 0
+  cageSource: {fileID: 0}
+  cageResolution: 4
+  cageMargin: 0.35
+  bakedCage: {fileID: 0}
   size: 1.1
   subdivisions: 3
   particleMass: 1
@@ -64,7 +72,7 @@ MonoBehaviour:
   damping: 0.5
   collideWithWorld: 1
   collideWithPassives: 1
-  collideWithActives: 1
+  collideWithActives: 0
   particleRadius: 0.025
   drawGizmos: 1
   pointGizmoRadius: 0.04
@@ -249,3 +257,4 @@ MonoBehaviour:
   recalculateTangents: 0
   boundVertexCount: 0
   outsideVertexCount: 0
+  maximumBarycentricDistance: 0
