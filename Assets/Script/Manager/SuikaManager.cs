@@ -1408,7 +1408,7 @@ public class SuikaManager : MonoBehaviour
         if (TokenFiller == null) return;
         TokenFiller.type = Image.Type.Filled;
         
-        TokenFiller.fillAmount = Mathf.Lerp(currentTokenThreshold, nextTokenThreshold, currentScore);
+        TokenFiller.fillAmount = TokenProgress;
         
 
     }

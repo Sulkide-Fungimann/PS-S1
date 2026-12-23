@@ -5050,7 +5050,7 @@ MonoBehaviour:
   - Image: {fileID: 21300000, guid: a84329d62dbd20241867153655bfb4cd, type: 3}
     Video: {fileID: 0}
     SkipAfterSeconds: 10
-  - Image: {fileID: 21300000, guid: a84329d62dbd20241867153655bfb4cd, type: 3}
+  - Image: {fileID: 0}
     Video: {fileID: 32900000, guid: 1f7ffcc8bbf1c2e4fa8eea46a69376eb, type: 3}
     SkipAfterSeconds: 10
   AutoReturn: 0
