@@ -5718,9 +5718,18 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 9280bd1199d40214a9fb9b442e1e0e4c, type: 3}
   m_Name: 
   m_EditorClassIdentifier: '::'
-  drawPrice: 3
+  drawPrice: 2
   allSquishies:
   - {fileID: 11400000, guid: 14a9458ae4b0aad4bae7fcdc2d78781d, type: 2}
+  - {fileID: 11400000, guid: 4827c176c51e85f45b8860955c787cbc, type: 2}
+  - {fileID: 11400000, guid: f6333c0ea2a068143b0778e8909cad53, type: 2}
+  - {fileID: 11400000, guid: 36cdab371519d9e4c9d4baa735a31f02, type: 2}
+  - {fileID: 11400000, guid: bd4e03b679107cd4f8527abc89a0d9a0, type: 2}
+  - {fileID: 11400000, guid: 0586494b2d62b874d9c96878daae7792, type: 2}
+  - {fileID: 11400000, guid: 5353007f1bf02f2458f6a2493591ef08, type: 2}
+  - {fileID: 11400000, guid: 0fa2c17d45120e942b7c526a4f9c5373, type: 2}
+  - {fileID: 11400000, guid: 7d01b9eee2c37f849bd6a654718f133c, type: 2}
+  - {fileID: 11400000, guid: 6db1d6e244f85a64993d4e03ac825b3b, type: 2}
   crank: {fileID: 1566856823}
   buyButton: {fileID: 531178710}
   zoomButton: {fileID: 656943087}
