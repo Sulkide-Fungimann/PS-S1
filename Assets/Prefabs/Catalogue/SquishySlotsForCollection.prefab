@@ -290,6 +290,7 @@ GameObject:
   - component: {fileID: 3483876371843576312}
   - component: {fileID: 391780869807300436}
   - component: {fileID: 6858846447316099123}
+  - component: {fileID: 277404840852155482}
   m_Layer: 5
   m_Name: SquishySlotsForCollection
   m_TagString: Untagged
@@ -456,6 +457,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
+  hideButton: {fileID: 0}
+  objectsToHide: []
+  hide: {fileID: 0}
+  unhide: {fileID: 0}
   sceneName: Garden
   cameraPointName: CameraPoint
   GrabbedEntityLayer: Grabbed
@@ -485,6 +490,62 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 46612313ea126974aab84faacb4bd4ab, type: 2}
   - {fileID: 11400000, guid: 394b115a5d73be142993ceda35747e50, type: 2}
   - {fileID: 11400000, guid: 71347ce3679dfd142a57e6d55f60f996, type: 2}
+--- !u!114 &277404840852155482
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1827729561024686958}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 3483876371843576312}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &4012361297818923988
 GameObject:
   m_ObjectHideFlags: 0
@@ -497,6 +558,7 @@ GameObject:
   - component: {fileID: 7913862786188191035}
   - component: {fileID: 5903739601184463900}
   - component: {fileID: 4548710639641393432}
+  - component: {fileID: 4073372256168765767}
   m_Layer: 5
   m_Name: SellBouton
   m_TagString: Untagged
@@ -605,6 +667,62 @@ MonoBehaviour:
   m_OnClick:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &4073372256168765767
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 4012361297818923988}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 4548710639641393432}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &4585980636965440755
 GameObject:
   m_ObjectHideFlags: 0
@@ -768,6 +886,7 @@ GameObject:
   - component: {fileID: 2625632307066511558}
   - component: {fileID: 8905871072956859479}
   - component: {fileID: 8973063203852250458}
+  - component: {fileID: 8326278190392878228}
   m_Layer: 5
   m_Name: Favori
   m_TagString: Untagged
@@ -889,6 +1008,10 @@ MonoBehaviour:
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SuikaGameFonction
   pauseMenuRef: {fileID: 0}
+  hideButton: {fileID: 0}
+  objectsToHide: []
+  hide: {fileID: 0}
+  unhide: {fileID: 0}
   sceneName: 
   cameraPointName: 
   GrabbedEntityLayer: Grabbed
@@ -898,6 +1021,62 @@ MonoBehaviour:
   podiumManager: {fileID: 0}
   minTimeToValidate: 1.5
   gardenCatalogue: []
+--- !u!114 &8326278190392878228
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 8012004327798731859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 8905871072956859479}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &8129748892663460585
 GameObject:
   m_ObjectHideFlags: 0

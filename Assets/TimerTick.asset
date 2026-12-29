@@ -1,0 +1,198 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 130fbfa025ac55fabd243c97a27c6c28, type: 3}
+  m_Name: TimerTick
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.SoundPreset
+  Volume:
+    Mode: 3
+    Percent: 0
+    Value: 0
+    Minimum: 0
+    Maximum: 1
+    StartValue: 1
+    RandomStep: 0
+    AdditionalValue: 0.1
+    AdditionalMin: 0.05
+    AdditionalMax: 0.15
+    StopCondition: 1
+    Count: 5
+    Seconds: 3
+    Left: 0
+    LeftKey: Stretch
+    LeftValue: 0
+    Operator: 0
+    Right:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    StayAtValue: 0
+    Min:
+      Source: 0
+      Value: 0
+      Key: Stretch
+    Max:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    T:
+      Source: 1
+      Value: 0
+      Key: Stretch
+    Dynamic: 1
+  Pitch:
+    Mode: 0
+    Percent: 0
+    Value: 1
+    Minimum: 0.8
+    Maximum: 1.2
+    StartValue: 0
+    RandomStep: 0
+    AdditionalValue: 0.1
+    AdditionalMin: 0.05
+    AdditionalMax: 0.15
+    StopCondition: 0
+    Count: 5
+    Seconds: 1
+    Left: 0
+    LeftKey: Stretch
+    LeftValue: 0
+    Operator: 0
+    Right:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    StayAtValue: 1
+    Min:
+      Source: 0
+      Value: 0
+      Key: Stretch
+    Max:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    T:
+      Source: 1
+      Value: 0
+      Key: Stretch
+    Dynamic: 1
+  StereoPan:
+    Mode: 0
+    Percent: 0
+    Value: 0
+    Minimum: -1
+    Maximum: 1
+    StartValue: 0
+    RandomStep: 0
+    AdditionalValue: 0.1
+    AdditionalMin: 0.05
+    AdditionalMax: 0.15
+    StopCondition: 0
+    Count: 5
+    Seconds: 1
+    Left: 0
+    LeftKey: Stretch
+    LeftValue: 0
+    Operator: 0
+    Right:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    StayAtValue: 1
+    Min:
+      Source: 0
+      Value: 0
+      Key: Stretch
+    Max:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    T:
+      Source: 1
+      Value: 0
+      Key: Stretch
+    Dynamic: 1
+  SpatialBlend:
+    Mode: 0
+    Percent: 0
+    Value: 0
+    Minimum: 0
+    Maximum: 1
+    StartValue: 0
+    RandomStep: 0
+    AdditionalValue: 0.1
+    AdditionalMin: 0.05
+    AdditionalMax: 0.15
+    StopCondition: 0
+    Count: 5
+    Seconds: 1
+    Left: 0
+    LeftKey: Stretch
+    LeftValue: 0
+    Operator: 0
+    Right:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    StayAtValue: 1
+    Min:
+      Source: 0
+      Value: 0
+      Key: Stretch
+    Max:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    T:
+      Source: 1
+      Value: 0
+      Key: Stretch
+    Dynamic: 1
+  Length:
+    Mode: 0
+    Percent: 0
+    Value: 1
+    Minimum: 0.5
+    Maximum: 2
+    StartValue: 0
+    RandomStep: 0
+    AdditionalValue: 0.1
+    AdditionalMin: 0.05
+    AdditionalMax: 0.15
+    StopCondition: 0
+    Count: 5
+    Seconds: 1
+    Left: 0
+    LeftKey: Stretch
+    LeftValue: 0
+    Operator: 0
+    Right:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    StayAtValue: 1
+    Min:
+      Source: 0
+      Value: 0
+      Key: Stretch
+    Max:
+      Source: 0
+      Value: 1
+      Key: Stretch
+    T:
+      Source: 1
+      Value: 0
+      Key: Stretch
+    Dynamic: 1
+  SoundEffects: []
+  references:
+    version: 2
+    RefIds: []

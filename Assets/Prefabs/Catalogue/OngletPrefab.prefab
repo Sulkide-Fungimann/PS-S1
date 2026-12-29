@@ -125,6 +125,7 @@ GameObject:
   - component: {fileID: 6558507168815160533}
   - component: {fileID: 6697470701816875695}
   - component: {fileID: 2549369516793658524}
+  - component: {fileID: 3085723668610993109}
   m_Layer: 5
   m_Name: Scroll View
   m_TagString: Untagged
@@ -221,6 +222,62 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &3085723668610993109
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 5218259281733852549}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 2549369516793658524}
+    Member: onValueChanged
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0.5
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &5520934265509745592
 GameObject:
   m_ObjectHideFlags: 0

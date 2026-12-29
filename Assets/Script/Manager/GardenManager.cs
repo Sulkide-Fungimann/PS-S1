@@ -12,6 +12,8 @@ public class GardenManager : MonoBehaviour
     public Squishy currentSquishy;
 
     public List<Squishy> gardenCatalogue = new List<Squishy>();
+
+    public bool IsFav;
     
     [Header("Ui")]
     public List<TMP_Text> squishyNameText = new List<TMP_Text>();
@@ -85,10 +87,12 @@ public class GardenManager : MonoBehaviour
             if (uncheckedisFavorit)
             {
                 squishyFavoritImageButton.sprite =  favoriteSprite;
+                IsFav =  true;
             }
             else
             {
                 squishyFavoritImageButton.sprite = unfavoriteSprite;
+                IsFav = false;
             }
         }
     }

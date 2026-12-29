@@ -863,6 +863,7 @@ GameObject:
   - component: {fileID: 488254708}
   - component: {fileID: 488254707}
   - component: {fileID: 488254706}
+  - component: {fileID: 488254710}
   m_Layer: 5
   m_Name: OptionBouton
   m_TagString: Untagged
@@ -1009,6 +1010,62 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 488254704}
   m_CullTransparentMesh: 1
+--- !u!114 &488254710
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 488254704}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 488254707}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &528572599
 GameObject:
   m_ObjectHideFlags: 0
@@ -1022,6 +1079,7 @@ GameObject:
   - component: {fileID: 528572602}
   - component: {fileID: 528572604}
   - component: {fileID: 528572601}
+  - component: {fileID: 528572605}
   m_Layer: 5
   m_Name: OptionBouton
   m_TagString: Untagged
@@ -1168,6 +1226,62 @@ MonoBehaviour:
           m_StringArgument: 
           m_BoolArgument: 0
         m_CallState: 2
+--- !u!114 &528572605
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 528572599}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 528572604}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &548082112
 GameObject:
   m_ObjectHideFlags: 0
@@ -1258,6 +1372,7 @@ GameObject:
   - component: {fileID: 563960132}
   - component: {fileID: 563960131}
   - component: {fileID: 563960130}
+  - component: {fileID: 563960134}
   m_Layer: 5
   m_Name: OptionBouton (1)
   m_TagString: Untagged
@@ -1404,6 +1519,62 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 563960128}
   m_CullTransparentMesh: 1
+--- !u!114 &563960134
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 563960128}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 563960131}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &601783859
 GameObject:
   m_ObjectHideFlags: 0
@@ -1416,6 +1587,7 @@ GameObject:
   - component: {fileID: 601783863}
   - component: {fileID: 601783862}
   - component: {fileID: 601783861}
+  - component: {fileID: 601783864}
   m_Layer: 5
   m_Name: Confirm
   m_TagString: Untagged
@@ -1525,6 +1697,62 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 601783859}
   m_CullTransparentMesh: 1
+--- !u!114 &601783864
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 601783859}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 601783861}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &628637097
 GameObject:
   m_ObjectHideFlags: 0
@@ -1612,6 +1840,7 @@ GameObject:
   - component: {fileID: 658866123}
   - component: {fileID: 658866122}
   - component: {fileID: 658866121}
+  - component: {fileID: 658866124}
   m_Layer: 5
   m_Name: SellButton
   m_TagString: Untagged
@@ -1721,6 +1950,62 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 658866119}
   m_CullTransparentMesh: 1
+--- !u!114 &658866124
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 658866119}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 658866121}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &668861521
 GameObject:
   m_ObjectHideFlags: 0
@@ -2354,6 +2639,7 @@ GameObject:
   m_Component:
   - component: {fileID: 1140901840}
   - component: {fileID: 1140901841}
+  - component: {fileID: 1140901842}
   m_Layer: 5
   m_Name: SelectionSlider
   m_TagString: Untagged
@@ -2434,6 +2720,62 @@ MonoBehaviour:
   m_OnValueChanged:
     m_PersistentCalls:
       m_Calls: []
+--- !u!114 &1140901842
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1140901839}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 1140901841}
+    Member: onValueChanged
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0.5
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &1194758818
 GameObject:
   m_ObjectHideFlags: 0
@@ -2900,6 +3242,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 1429963858}
+  - {fileID: 2108439208}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1 &1273463235
@@ -3051,6 +3394,7 @@ GameObject:
   - component: {fileID: 1379664560}
   - component: {fileID: 1379664559}
   - component: {fileID: 1379664558}
+  - component: {fileID: 1379664561}
   m_Layer: 5
   m_Name: Back
   m_TagString: Untagged
@@ -3160,6 +3504,62 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 1379664556}
   m_CullTransparentMesh: 1
+--- !u!114 &1379664561
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 1379664556}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 56c9ca7c05a65fe5a9dd32e333dac61e, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.AudioPlayer
+  StartEvent:
+    Target: {fileID: 1379664558}
+    Member: onClick
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  StopEvent:
+    Target: {fileID: 0}
+    Member: 
+    Mode: 0
+    Expected: 1
+    Operator: 1
+    ThresholdSource: 0
+    IntegerThreshold: 0
+    Threshold: 0
+    ThresholdBinding:
+      Key: 
+      Target: {fileID: 0}
+      Member: 
+    DelayMode: 0
+    Delay: 0
+    MinimumDelay: 0.1
+    MaximumDelay: 0.5
+  Sound:
+    Clip: {fileID: 8300000, guid: ff0b2306575c6c84287862f61dd4e5e1, type: 3}
+    Category: 1
+    SoundLocation: {fileID: 0}
+    Follow: 0
+    Preset: {fileID: 0}
+    Bindings: []
+    PresetActions: []
+    Actions: []
+  Loop: 0
 --- !u!1 &1394255366
 GameObject:
   m_ObjectHideFlags: 0
@@ -4388,6 +4788,56 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 2094682971}
   m_CullTransparentMesh: 1
+--- !u!1 &2108439206
+GameObject:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  serializedVersion: 6
+  m_Component:
+  - component: {fileID: 2108439208}
+  - component: {fileID: 2108439207}
+  m_Layer: 0
+  m_Name: SoundManager
+  m_TagString: Untagged
+  m_Icon: {fileID: 0}
+  m_NavMeshLayer: 0
+  m_StaticEditorFlags: 0
+  m_IsActive: 1
+--- !u!114 &2108439207
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2108439206}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 2f418368d4135edab946cad3922d3e44, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UVG.Audio::UVG.Audio.SoundManager
+  MasterVolume: 100
+  MusicVolume: 100
+  SFXVolume: 100
+  DialogueVolume: 100
+  MaxCacheMemory: 64
+  Mixer: {fileID: 24100000, guid: 2b6e8eb69cf058bfb65c0936e8e86267, type: 2}
+--- !u!4 &2108439208
+Transform:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 2108439206}
+  serializedVersion: 2
+  m_LocalRotation: {x: -0, y: -0, z: -0, w: 1}
+  m_LocalPosition: {x: 0, y: -99.90796, z: 86.585}
+  m_LocalScale: {x: 1, y: 1, z: 1}
+  m_ConstrainProportionsScale: 0
+  m_Children: []
+  m_Father: {fileID: 1263700365}
+  m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0

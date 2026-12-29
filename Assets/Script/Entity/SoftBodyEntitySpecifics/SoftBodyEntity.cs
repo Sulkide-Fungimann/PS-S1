@@ -41,6 +41,13 @@ public class SoftBodyEntity : AbstractEntity
 
     [SerializeField, Min(0.001f)] private float particleRadius = 0.025f;
 
+    [field: SerializeField, Tooltip("Vrai si le soft body a touché au moins une PassiveEntity pendant le dernier pas de physique.")]
+    public bool IsTouchingPassiveEntity { get; private set; }
+
+    [field: SerializeField, Tooltip("Vrai si une particule a touché le sol, une paroi ou le plafond actif du monde pendant le dernier pas de physique.")]
+    public bool IsTouchingWorldBounds { get; private set; }
+    private bool _touchedWorldThisStep;
+
     [Header("Debug")]
     [SerializeField] private bool drawGizmos = true;
     [SerializeField, Min(0.001f)] private float pointGizmoRadius = 0.04f;
@@ -223,13 +230,28 @@ public class SoftBodyEntity : AbstractEntity
 
     private void OnDisable()
     {
+        ResetContactFlags();
         EndGrab(Vector3.zero, true);
         if (_physicsManager != null) _physicsManager.Unregister(this);
+    }
+
+    private void ResetContactFlags()
+    {
+        IsTouchingPassiveEntity = false;
+        IsTouchingWorldBounds = false;
+        _touchedWorldThisStep = false;
+    }
+
+    public override void OnCollision(AbstractEntity other, Vector3 contactPoint)
+    {
+        if (other is PassiveEntity) IsTouchingPassiveEntity = true;
+        base.OnCollision(other, contactPoint);
     }
 
     [ContextMenu("Reset simulation")]
     public void ResetSimulation()
     {
+        ResetContactFlags();
         if (!Application.isPlaying || _meshFilter == null) return;
         EndGrab(Vector3.zero, true);
         if (_skin != null) _skin.ClearBinding();
@@ -311,6 +333,8 @@ public class SoftBodyEntity : AbstractEntity
 
     internal void BeginSubstep(float dt, Vector3 gravity)
     {
+        // PhysicsManager envoie les OnCollision après le dernier sous-pas.
+        IsTouchingPassiveEntity = false;
         _boundsDirty = true;
         if (pinFirstPoint && _holdCounts[0] != 0)
             for (int i = _grips.Count - 1; i >= 0; i--)
@@ -370,14 +394,43 @@ public class SoftBodyEntity : AbstractEntity
         EnforceGrabPointZ();
     }
 
+    private bool TryGetWorldContactLimits(float radius, out Vector3 min, out Vector3 max)
+    {
+        min = max = default;
+        if (!collideWithWorld || _touchedWorldThisStep) return false;
+
+        // La projection borne chaque axe au centre admissible de la particule.
+        // Un axe libre reste infini, notamment en l'absence de plafond.
+        min = _physicsManager.ProjectSoftBodyPoint(Vector3.negativeInfinity, radius);
+        if (float.IsNegativeInfinity(min.x)) return false; // Use World Bounds désactivé.
+        max = _physicsManager.ProjectSoftBodyPoint(Vector3.positiveInfinity, radius);
+
+        // Même tolérance que ClipSoftBodyAxisVelocity, y compris au repos.
+        const float contactTolerance = 0.00001f;
+        min += Vector3.one * contactTolerance;
+        max -= Vector3.one * contactTolerance;
+        return true;
+    }
+
     internal void EndSubstep(float dt)
     {
         if (dt <= 0f) return;
         EnforceGrabPointZ();
         float dampingFactor = Mathf.Exp(-Mathf.Max(0f, damping) * dt);
         float radius = Mathf.Max(0.001f, particleRadius);
+        bool checkWorld = TryGetWorldContactLimits(radius, out Vector3 min, out Vector3 max);
         for (int i = 0; i < _positions.Length; i++)
         {
+            if (checkWorld)
+            {
+                Vector3 p = _positions[i];
+                if (p.x <= min.x || p.x >= max.x || p.y <= min.y || p.y >= max.y ||
+                    p.z <= min.z || p.z >= max.z)
+                {
+                    _touchedWorldThisStep = true;
+                    checkWorld = false;
+                }
+            }
             if (_inverseMasses[i] == 0f)
             {
                 if (collideWithPassives)
@@ -576,7 +629,13 @@ public class SoftBodyEntity : AbstractEntity
 
     // PhysicsManager appelle cette méthode après chaque pas fixe.
     // On regroupe tous les pas et tous les doigts en un seul envoi par image.
-    internal void UpdateVisual() => _visualDirty = true;
+    internal void UpdateVisual()
+    {
+        // Conserve un contact bref, même s'il a eu lieu au premier sous-pas.
+        IsTouchingWorldBounds = _touchedWorldThisStep;
+        _touchedWorldThisStep = false;
+        _visualDirty = true;
+    }
 
     private void RefreshMeshes()
     {

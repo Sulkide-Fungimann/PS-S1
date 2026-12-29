@@ -1,0 +1,6 @@
+{
+  "name": "UVG.Audio.Editor",
+  "rootNamespace": "UVG.Audio.Editor",
+  "references": ["UVG.Audio"],
+  "includePlatforms": ["Editor"]
+}
