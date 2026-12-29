@@ -17,10 +17,11 @@ MonoBehaviour:
   iconLocked: {fileID: 21300000, guid: 19a471ed1fd7aa7498304a3b2cc16f43, type: 3}
   iconUnlocked: {fileID: 21300000, guid: df6bf7fd5bca68440988666488f48663, type: 3}
   SeriesId: 2
-  SquishyBackground: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
-  SquishyBackgroundLock: {fileID: 21300000, guid: da2a929d3f795054296b100479ce0750, type: 3}
+  SquishyBackground: {fileID: 21300000, guid: 11a5d363ef82d4e4bbbbfa51168eba6a, type: 3}
+  SquishyBackgroundLock: {fileID: 21300000, guid: 11a5d363ef82d4e4bbbbfa51168eba6a, type: 3}
   squishyTokenValue: 1
   RarityLevel: 3
   DropRate: 50
   SquishyPrefabCollection: {fileID: 5684131902491103170, guid: 7dfa2762299ffbc4d9213d352bb5256c, type: 3}
   SquishyPrefabGarden: {fileID: 5684131902491103170, guid: 7dfa2762299ffbc4d9213d352bb5256c, type: 3}
+  VFXTiming: []
