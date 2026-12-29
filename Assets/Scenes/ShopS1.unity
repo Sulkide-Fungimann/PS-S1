@@ -2728,6 +2728,7 @@ GameObject:
   - component: {fileID: 718246082}
   - component: {fileID: 718246081}
   - component: {fileID: 718246080}
+  - component: {fileID: 718246083}
   m_Layer: 5
   m_Name: HorizontalGroup
   m_TagString: Untagged
@@ -2749,10 +2750,10 @@ RectTransform:
   m_Children: []
   m_Father: {fileID: 1532994615}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
-  m_SizeDelta: {x: 1000, y: 575}
+  m_AnchorMin: {x: 0, y: 1}
+  m_AnchorMax: {x: 0, y: 1}
+  m_AnchoredPosition: {x: 500.00003, y: -287.5}
+  m_SizeDelta: {x: 1000.00006, y: 575}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &718246080
 MonoBehaviour:
@@ -2780,10 +2781,10 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: ffe4cb6af55d36d46a1b81455cc18df5, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::SquishyShopDisplay
-  lootManager: {fileID: 1989026953}
-  displaySquishyContainer: {fileID: 2980853597113711195, guid: c9b46c3213dda0447b71eed259c8a0cd, type: 3}
-  columnSquishyContainer: {fileID: 8358438579186418931, guid: 56049bde8d03bc44bbf94a0232fb0600, type: 3}
-  barContainer: {fileID: 8967561641972235094, guid: 697b738f58d41b840ad0bf39c57a00da, type: 3}
+  lootManager: {fileID: 0}
+  displaySquishyContainer: {fileID: 0}
+  columnSquishyContainer: {fileID: 0}
+  barContainer: {fileID: 0}
   familyOverrides: []
 --- !u!114 &718246082
 MonoBehaviour:
@@ -2811,6 +2812,23 @@ MonoBehaviour:
   m_ChildScaleWidth: 0
   m_ChildScaleHeight: 1
   m_ReverseArrangement: 0
+--- !u!114 &718246083
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 718246078}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 9ee50c07f52f901468b2eaa989a1199d, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::SquishyShopDisplay
+  lootManager: {fileID: 1989026953}
+  displaySquishyContainer: {fileID: 2980853597113711195, guid: c9b46c3213dda0447b71eed259c8a0cd, type: 3}
+  columnSquishyContainer: {fileID: 8358438579186418931, guid: 56049bde8d03bc44bbf94a0232fb0600, type: 3}
+  barContainer: {fileID: 8967561641972235094, guid: 697b738f58d41b840ad0bf39c57a00da, type: 3}
+  familyOverrides: []
 --- !u!1 &740355787
 GameObject:
   m_ObjectHideFlags: 0
@@ -4438,9 +4456,9 @@ RectTransform:
   - {fileID: 718246079}
   m_Father: {fileID: 767368413}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
-  m_AnchorMin: {x: 0.5, y: 0.5}
-  m_AnchorMax: {x: 0.5, y: 0.5}
-  m_AnchoredPosition: {x: 0, y: 0}
+  m_AnchorMin: {x: 0.5, y: 1}
+  m_AnchorMax: {x: 0.5, y: 1}
+  m_AnchoredPosition: {x: 0.000030517578, y: -337.5}
   m_SizeDelta: {x: 1077.1, y: 675}
   m_Pivot: {x: 0.5, y: 0.5}
 --- !u!114 &1532994616
