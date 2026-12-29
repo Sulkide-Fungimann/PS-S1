@@ -3393,9 +3393,9 @@ MonoBehaviour:
     MinimumDelay: 0.1
     MaximumDelay: 0.5
   StopEvent:
-    Target: {fileID: 1783550727}
-    Member: IsDefeated
-    Mode: 1
+    Target: {fileID: 458410552}
+    Member: value
+    Mode: 4
     Expected: 1
     Operator: 1
     ThresholdSource: 0
@@ -3415,7 +3415,10 @@ MonoBehaviour:
     SoundLocation: {fileID: 0}
     Follow: 0
     Preset: {fileID: 0}
-    Bindings: []
+    Bindings:
+    - Key: sliderEnd
+      Target: {fileID: 458410552}
+      Member: value
     PresetActions:
     - Preset: {fileID: 11400000, guid: 82367ae88066c684a9149e33ead5719c, type: 2}
       Trigger:
@@ -11303,7 +11306,7 @@ MonoBehaviour:
   nextTokenThreshold: 0
   isTokenProgressComplete: 0
   UseGameTimer: 1
-  GameDuration: 20
+  GameDuration: 120
   TimerSlider: {fileID: 458410552}
   remainingGameTime: 0
   startAutomatically: 1

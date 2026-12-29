@@ -20,19 +20,19 @@ MonoBehaviour:
     Maximum: 1
     StartValue: 1
     RandomStep: 0
-    AdditionalValue: 0.1
+    AdditionalValue: 0.05
     AdditionalMin: 0.05
     AdditionalMax: 0.15
-    StopCondition: 1
+    StopCondition: 3
     Count: 5
     Seconds: 3
-    Left: 0
-    LeftKey: Stretch
+    Left: 1
+    LeftKey: sliderEnd
     LeftValue: 0
-    Operator: 0
+    Operator: 1
     Right:
       Source: 0
-      Value: 1
+      Value: 0
       Key: Stretch
     StayAtValue: 0
     Min:
