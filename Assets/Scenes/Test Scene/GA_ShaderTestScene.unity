@@ -224,6 +224,14 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 894544b9e79b1fd498be3cf9071bdde0, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 894544b9e79b1fd498be3cf9071bdde0, type: 2}
     - target: {fileID: 919132149155446097, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
       propertyPath: m_Name
       value: DM_Squishy_Serie03_Pie (2)
@@ -302,6 +310,30 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 921441c2be5394a4da963034db939404, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 921441c2be5394a4da963034db939404, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5644122d20f9291499c050a68658e1ab, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 921441c2be5394a4da963034db939404, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2af2b8e96f6402946be583ae8ae63ca2, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 921441c2be5394a4da963034db939404, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 3f138f4222628e44da39bae079c34b14, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 921441c2be5394a4da963034db939404, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 5644122d20f9291499c050a68658e1ab, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 921441c2be5394a4da963034db939404, type: 3}
+      propertyPath: 'm_Materials.Array.data[4]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 2af2b8e96f6402946be583ae8ae63ca2, type: 2}
     - target: {fileID: 919132149155446097, guid: 921441c2be5394a4da963034db939404, type: 3}
       propertyPath: m_Name
       value: DM_Squishy_Serie03_PannaCotta
@@ -15357,6 +15389,14 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 10f661726f0bd8f43833768910cb06e9, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 10f661726f0bd8f43833768910cb06e9, type: 2}
     - target: {fileID: 919132149155446097, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
       propertyPath: m_Name
       value: DM_Squishy_Serie03_Pie (1)
@@ -25857,6 +25897,10 @@ PrefabInstance:
       propertyPath: m_LocalEulerAnglesHint.z
       value: 0
       objectReference: {fileID: 0}
+    - target: {fileID: 4954280615753502072, guid: 50b4180eda9dd6d458ffc4b10bfa2d9f, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 778560956900b284188581075d023537, type: 2}
     - target: {fileID: 5749166733703430768, guid: 50b4180eda9dd6d458ffc4b10bfa2d9f, type: 3}
       propertyPath: m_Name
       value: GatshaBall Visual TEST 09
@@ -40773,6 +40817,26 @@ PrefabInstance:
       propertyPath: m_ConstrainProportionsScale
       value: 1
       objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: m_Materials.Array.size
+      value: 3
+      objectReference: {fileID: 0}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[0]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b301298074f9ff54dba6242990cc63b0, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[1]'
+      value: 
+      objectReference: {fileID: 2100000, guid: 66d31fd13a8fe1d44b7c3b5dee75c756, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[2]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b301298074f9ff54dba6242990cc63b0, type: 2}
+    - target: {fileID: -7511558181221131132, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
+      propertyPath: 'm_Materials.Array.data[3]'
+      value: 
+      objectReference: {fileID: 2100000, guid: b301298074f9ff54dba6242990cc63b0, type: 2}
     - target: {fileID: 919132149155446097, guid: 746a2329b8e55e146bf49ddc71371169, type: 3}
       propertyPath: m_Name
       value: DM_Squishy_Serie03_Pie
@@ -55810,11 +55874,11 @@ PrefabInstance:
     - target: {fileID: -7511558181221131132, guid: a127cc7b73e2f0a4d9ad2182ab96440f, type: 3}
       propertyPath: 'm_Materials.Array.data[0]'
       value: 
-      objectReference: {fileID: 2100000, guid: 7f083e634318e17499eb69769a5bf39d, type: 2}
+      objectReference: {fileID: 2100000, guid: 8b76397237a30394e99d4116542a60fd, type: 2}
     - target: {fileID: -7511558181221131132, guid: a127cc7b73e2f0a4d9ad2182ab96440f, type: 3}
       propertyPath: 'm_Materials.Array.data[1]'
       value: 
-      objectReference: {fileID: 2100000, guid: 8b76397237a30394e99d4116542a60fd, type: 2}
+      objectReference: {fileID: 2100000, guid: 7f083e634318e17499eb69769a5bf39d, type: 2}
     - target: {fileID: -7511558181221131132, guid: a127cc7b73e2f0a4d9ad2182ab96440f, type: 3}
       propertyPath: 'm_Materials.Array.data[2]'
       value: 
